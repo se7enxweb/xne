@@ -25,12 +25,12 @@ use Xne\XneException;
  */
 final class App
 {
-    public const VERSION = '0.3.0.15';
+    public const VERSION = '0.3.0.16';
 
     private const USAGE = [
         'defaults' => "xne defaults [--root=DIR] --reference=DIR [--dry-run]\n  An older install's settings brought to a fresh install's of the same kernel, the site's own kept: the\n  reference's ActiveExtensions the install has but does not run (added after its own), admin4l and the access\n  extensions on every administration siteaccess, AllowedDeletionDirs for a var/ link out of the install. A\n  verified backup first (settings files + database), then the kernel's autoloads, its database stage (tables of\n  the newly active extensions) and the cache clears; any failure rolls back (xne rollback works on it too).",
         'detect' => "xne detect [--root=DIR]\n  The install: root, version, install type (git, composer, files), PHP, databases (from its own settings,\n  never the password), extensions (kernel, 7x, third-party), owner, and which kernel upgrade tools it has.",
-        'plan' => "xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]\n         [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]\n  What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the\n  file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and\n  the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the\n  site the release does not list; --drop names one (or vendor/*) to let go.",
+        'plan' => "xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]\n         [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]\n         [--skip-stage=libraries --reason=TEXT]\n  What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the\n  file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and\n  the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the\n  site the release does not list; --drop names one (or vendor/*) to let go. --skip-stage=libraries\n  never runs Composer and has the kernel record the skip with the reason, so its later stages run.",
         'upgrade' => "xne upgrade [plan options] [--dry-run]\n  Plan, verified backup, maintenance (setting), files, the kernel's exp:upgrade or the SQL update files,\n  autoloads and cache clears, health check. Any failure after the backup rolls back files and database\n  at once. --dry-run prints the plan and changes nothing.",
         'rollback' => "xne rollback [BACKUP-ID] [--no-db] [--dry-run] [--shared=write]\n  Files and database back to a backup (default: the newest). Files the upgrade added are moved aside into\n  the backup, never deleted. Every path is checked first; a file in a folder that leads out of the install is\n  restored only when the upgrade wrote it with --shared=write (recorded in the backup since xne 0.3.0.2), or\n  with --shared=write here for an older backup.\nxne rollback --git-tag=TAG [--dry-run]\n  A git install's code back to a tag (git reset --keep); the database is not touched.",
         'backup' => "xne backup [--root=DIR] [--dry-run]\n  A verified backup now: the database plus the files the current plan would change.",
@@ -91,6 +91,9 @@ final class App
             }
             if (!isset(self::USAGE[$cmd])) {
                 throw XneException::usage("unknown command $cmd (xne help)");
+            }
+            if (($problem = self::skipStageProblem($opt)) !== '') {
+                throw XneException::usage($problem);
             }
             $method = 'cmd' . str_replace(' ', '', ucwords(str_replace(['-', ':'], ' ', $cmd)));
             Http::$timeout = 60;
@@ -214,7 +217,32 @@ final class App
                 $c[trim(substr($s, 0, $eq))] = trim(substr($s, $eq + 1));
             }
         }
+        // a stage skipped on purpose (checked by skipStageProblem()): the libraries stage, with its reason
+        if (isset($opt['skip-stage']) && self::skipStageProblem($opt) === '') {
+            $c['libraries'] = 'skip';
+        }
+        if (isset($opt['reason'])) {
+            $c['skip_reason'] = trim($opt['reason']);
+        }
         return $c;
+    }
+
+    /**
+     * Why --skip-stage is refused ('' when it is fine): only the libraries stage is xne's to skip (the others are the
+     * upgrade itself), and always with a reason, which the kernel records with the skip. @param array<string,string> $opt
+     */
+    private static function skipStageProblem(array $opt): string
+    {
+        if (!isset($opt['skip-stage'])) {
+            return '';
+        }
+        if (trim($opt['skip-stage']) !== 'libraries') {
+            return '--skip-stage: only "libraries" can be skipped, not "' . $opt['skip-stage'] . '"';
+        }
+        if (trim($opt['reason'] ?? '') === '') {
+            return '--skip-stage=libraries needs --reason=<why the libraries stage is skipped on purpose>';
+        }
+        return '';
     }
 
     /** @param array<string,string> $opt @return array<string,string> */

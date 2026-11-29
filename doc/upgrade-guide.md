@@ -64,6 +64,12 @@ Read:
   it was never installed (not in `composer.lock`), or when `--drop=<package>` names it.
   The plan lists the new packages, the changed constraints, the site packages kept and what goes. A
   `composer.json` that is a link into a capture's `arc/` folder is written through the link.
+- **libraries skipped on purpose**: an install whose extensions are live git checkouts must never have Composer run
+  over them. `--skip-stage=libraries --reason="<why>"` (or the setting `libraries=skip` with `--reason`) leaves the
+  libraries stage out; a kernel that knows `exp:upgrade --skip-stage` gets `--skip-stage=libraries --reason=<why>`,
+  records the skip for its version and runs its later stages (before 0.3.0.16 such a kernel refused them, "the stage
+  libraries has 1 pending step(s)", and xne rolled back). The plan shows it as `database.skip_stage` and blocks a
+  skip without a reason. An older kernel gets nothing and refuses as before.
 - **database**: `kernel` means the kernel's own `exp:upgrade` runs (its stages are listed); `sql` lists the
   `update/database/<engine>/` files that run, in order. When composer.json changes, the `libraries` stage runs
   first, with `--update=` every root requirement (the release's set is resolved as a whole; a partial update keeps

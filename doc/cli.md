@@ -103,10 +103,12 @@ Rows and an md5 per table (or collection) of the install's database, plus one fi
 ```
 xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]
          [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]
+         [--skip-stage=libraries --reason=TEXT]
   What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the
   file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and
   the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the
-  site the release does not list; --drop names one (or vendor/*) to let go.
+  site the release does not list; --drop names one (or vendor/*) to let go. --skip-stage=libraries
+  never runs Composer and has the kernel record the skip with the reason, so its later stages run.
 ```
 
 | Option | Meaning |
@@ -119,6 +121,8 @@ xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method
 | `--drop` | lets site packages go from composer.json (names, or `vendor/*`, comma separated). Without it every installed package the site requires and the release does not list is kept: an extension package at `>=` its locked version, any other (a payment library such as `stripe/stripe-php`) with the site's own constraint at its locked version. Only what the release marks as removed (its `replace`, its `extra.xne.removed[]`), the kernel libraries releases replaced (`zetacomponents/*`) and requirements never installed go by themselves; the plan lists the kept site packages and what goes |
 | `--refresh` | fetches the source's ref list again (it is cached for `index_ttl` seconds) |
 | `--allow-downgrade` | allows a target older than the install (use `xne rollback` instead when you can) |
+| `--skip-stage` | `libraries` only: the kernel's libraries stage never runs (no Composer run, for an install whose extensions are live git checkouts), the same as the setting `libraries=skip`. A kernel that knows `exp:upgrade --skip-stage` (Exponential main from 2026-11-29) gets `--skip-stage=libraries --reason=<reason>`, records the skip for its version and runs its later stages; an older kernel gets nothing and refuses as before (rollback). `libraries=skip` without a reason is blocked on such a kernel |
+| `--reason` | why the libraries stage is skipped (required with `--skip-stage`); the kernel keeps it in its upgrade records (`skip-stage:libraries`) |
 
 The plan lists: the sources in rank order and which answered; the target (ref, kind, commit, version, source); the
 method and the base of the file diff (`release v6.0.14`: the tree of the install's own release, else

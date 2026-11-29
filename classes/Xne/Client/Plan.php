@@ -218,6 +218,17 @@ final class Plan
                     $db['kernel_command'] .= ' --code-applied=' . (string) $rel->meta['sha'];
                 }
             }
+            // the libraries stage skipped on purpose (--skip-stage=libraries, or the setting libraries=skip): a kernel
+            // that knows --skip-stage records the skip with its reason, so its later stages do not wait for it
+            if (!$wantLibs && $cfg->get('libraries') === 'skip' && Kernel::supportsSkipStage($tree)) {
+                $reason = trim($cfg->get('skip_reason'));
+                $db['skip_stage'] = ['stage' => 'libraries', 'reason' => $reason];
+                if ($reason === '') {
+                    $d['blocked'][] = 'the libraries stage is skipped (libraries=skip) without a reason: pass --skip-stage=libraries --reason=<why>, which the kernel records with the skip';
+                } else {
+                    $db['kernel_command'] .= ' ' . implode(' ', array_map('escapeshellarg', Kernel::skipStageArgs(true, $stages, true, $reason)));
+                }
+            }
             if ($wantLibs) {
                 $libs = ['needed' => true, 'dirs' => self::libraryDirs($root, $tree, (array) ($d['composer']['added'] ?? []))];
                 if (!empty($d['composer']['update'])) {

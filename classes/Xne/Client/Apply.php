@@ -212,8 +212,15 @@ final class Apply
                         $res['steps'][] = $code['note'];
                     }
                 }
+                // the libraries stage skipped on purpose: the kernel (now the target's) records it with the reason
+                $skip = Kernel::skipStageArgs(Kernel::supportsSkipStage($this->root), $stages, $this->cfg->get('libraries') === 'skip', $this->cfg->get('skip_reason'));
+                if ($skip !== []) {
+                    $note = 'libraries stage skipped on purpose: ' . trim($this->cfg->get('skip_reason'));
+                    $this->say($note);
+                    $res['steps'][] = $note;
+                }
                 $this->say('kernel: exp:upgrade ' . implode(',', $stages));
-                $rep = $k->upgrade($stages, $git !== null ? $sha : '', in_array('libraries', $stages, true) ? (array) ($d['libraries']['update'] ?? []) : [], $code['args']);
+                $rep = $k->upgrade($stages, $git !== null ? $sha : '', in_array('libraries', $stages, true) ? (array) ($d['libraries']['update'] ?? []) : [], array_merge($code['args'], $skip));
                 $ran = $stages;
                 $res['kernel_upgrade'] = $rep['summary'] ?? null;
                 $res['steps'][] = 'kernel exp:upgrade ' . implode(',', $ran) . ': ' . json_encode($rep['summary'] ?? 'done');

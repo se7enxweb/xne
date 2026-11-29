@@ -251,9 +251,18 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.15** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.15 -> 0.3.0.16. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.16** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.16 -> 0.3.0.17. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
+
+- **0.3.0.16** (2026-11-29): the libraries stage can be skipped on purpose. An install whose extensions are live git
+  checkouts must never have Composer run over them; with `libraries=skip` the kernel still reported the libraries
+  stage pending and refused the later stages ("the stage libraries has 1 pending step(s): run it first"), and xne
+  rolled back. `--skip-stage=libraries --reason="<why>"` now passes `--skip-stage=libraries --reason=<why>` to a
+  kernel whose `exp:upgrade` knows them (Exponential main from 2026-11-29): the kernel records the skip for its
+  version and runs its later stages. The plan shows it as `database.skip_stage`; `libraries=skip` without a reason
+  is blocked on such a kernel; an older kernel gets nothing and refuses as before. `SkipStageTest` covers it with
+  a fake kernel that keeps the order rule.
 
 - **0.3.0.15** (2026-11-28): composer.json keeps every installed package a site requires and the release does not
   list. Before, only the site's extension packages were kept and any other site requirement was dropped: the plan

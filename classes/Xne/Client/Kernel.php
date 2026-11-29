@@ -752,6 +752,30 @@ final class Kernel
     }
 
     /**
+     * Whether the install's exp:upgrade knows --skip-stage with --reason (the kernel feature of 2026-11-29): its
+     * command contract names both.
+     */
+    public static function supportsSkipStage(string $root): bool
+    {
+        $f = $root . '/kernel/private/classes/commands/upgradebase.php';
+        $s = is_file($f) ? (string) file_get_contents($f) : '';
+        return strpos($s, '[skip-stage:*]') !== false && strpos($s, '[reason:]') !== false;
+    }
+
+    /**
+     * The exp:upgrade arguments of a libraries stage skipped on purpose: --skip-stage=libraries --reason=<why>, so
+     * the kernel records the skip and its later stages do not wait for the libraries stage. None when the libraries
+     * stage runs, or when the kernel does not know the option. @param list<string> $stages @return list<string>
+     */
+    public static function skipStageArgs(bool $supported, array $stages, bool $librariesSkipped, string $reason): array
+    {
+        if (!$supported || !$librariesSkipped || in_array('libraries', $stages, true) || trim($reason) === '') {
+            return [];
+        }
+        return ['--skip-stage=libraries', '--reason=' . trim($reason)];
+    }
+
+    /**
      * The exp:upgrade arguments that tell the kernel the code is in place after xne's file patch, for a run of
      * $stages. A git checkout keeps its commits under a file patch, so the kernel's code step (which moves the
      * checkout) stays pending, and exp:upgrade refuses a later stage while an earlier one has pending steps.

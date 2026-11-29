@@ -34,6 +34,8 @@ final class Config
         'finish' => 'ezcache',
         'db_upgrade' => 'auto',
         'libraries' => 'auto',
+        // why the libraries stage is skipped (--skip-stage=libraries --reason=...): the kernel records it with the skip
+        'skip_reason' => '',
         'health_url' => '',
         'protect' => 'settings/override,settings/siteaccess,var,config.php,config.cluster.php,.htaccess',
         'cache_tags' => 'ini,template,content',
