@@ -185,6 +185,8 @@ final class Git
     public function resetKeep(string $sha, array $keep = [], string $backupDir = ''): void
     {
         $this->aroundOwn($keep, $backupDir, function () use ($sha): void {
+            // stat data of root's or another process's writes would make git take a clean file for a changed one
+            $this->git(['update-index', '-q', '--refresh'], 1800);
             $r = $this->git(['reset', '--keep', '--quiet', $sha], 1800);
             if ($r['exit'] !== 0) {
                 throw new XneException('git reset --keep failed: ' . trim($r['err']));

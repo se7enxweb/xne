@@ -51,11 +51,42 @@ final class Guard
         if (file_exists($dst) || is_link($dst)) {
             $dst .= '.' . date('His') . '-' . bin2hex(random_bytes(2));
         }
-        if (!@rename($src, $dst)) {
-            if (is_link($src) || !@copy($src, $dst) || !@unlink($src)) {
-                throw new XneException("cannot move $rel aside into the backup");
-            }
+        if (!self::guardedMoveEntry($src, $dst)) {
+            throw new XneException("cannot move $rel aside into the backup");
         }
+    }
+
+    /**
+     * Moves the file or link $src to $dst, also from one file system to another: a link stays a link (pointing where
+     * it pointed; PHP's rename() across file systems would copy what it leads to and drop the link), a file is copied
+     * with its mode and owner and then unlinked. false when it cannot be done ($src is then untouched).
+     */
+    private static function guardedMoveEntry(string $src, string $dst): bool
+    {
+        if (is_link($src)) {
+            $target = readlink($src);
+            if ($target === false || !Fs::symlink($target, $dst)) {
+                return false;
+            }
+            $st = @lstat($src);
+            if (is_array($st)) {
+                @lchown($dst, $st['uid']);
+                @lchgrp($dst, $st['gid']);
+            }
+            return @unlink($src);
+        }
+        $a = @stat($src);
+        $b = @stat(dirname($dst));
+        if (is_array($a) && is_array($b) && $a['dev'] === $b['dev']) {
+            return @rename($src, $dst);
+        }
+        if (!is_array($a) || !@copy($src, $dst)) {
+            return false;
+        }
+        @chmod($dst, $a['mode'] & 07777);
+        @chown($dst, $a['uid']);
+        @chgrp($dst, $a['gid']);
+        return @unlink($src);
     }
 
     /**
@@ -80,7 +111,7 @@ final class Guard
         }
         self::guardedMoveAside($root, $rel, $replacedRoot);
         Fs::mkdir(dirname($dst));
-        if (!@rename($src, $dst)) {
+        if (!self::guardedMoveEntry($src, $dst)) {
             throw new XneException("cannot move $rel back from the backup");
         }
     }

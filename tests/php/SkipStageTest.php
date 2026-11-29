@@ -93,7 +93,7 @@ return [
         t_same(0, $x, $err);
         $db = $j['result']['database'];
         t_same(['stage' => 'libraries', 'reason' => 'extensions are git checkouts'], $db['skip_stage']);
-        t_true(strpos($db['kernel_command'], "'--skip-stage=libraries' '--reason=extensions are git checkouts'") !== false, $db['kernel_command']);
+        t_true(strpos($db['kernel_command'], escapeshellarg('--skip-stage=libraries') . ' ' . escapeshellarg('--reason=extensions are git checkouts')) !== false, $db['kernel_command']);
         t_same(['database', 'scripts'], $db['stages']);
     },
     'upgrade with the libraries stage skipped on purpose: the kernel gets the skip and its reason, the later stages run' => static function (): void {

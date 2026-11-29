@@ -96,6 +96,11 @@ final class Factory
             'database' => (string) $ini->get('DatabaseSettings', 'Database', ''),
             'socket' => (string) $ini->get('DatabaseSettings', 'Socket', ''),
         ];
+        if ($s['engine'] === 'postgresql') {
+            // the kernel's PostgreSQL driver never reads Socket=: a MySQL socket left in a siteaccess (/var/lib/mysql/...)
+            // is neither a second database nor where PostgreSQL listens
+            $s['socket'] = '';
+        }
         if ($impl === 'odbc') {
             $s['transport'] = 'odbc';
         }

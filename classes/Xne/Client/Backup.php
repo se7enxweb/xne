@@ -107,16 +107,19 @@ final class Backup
         $sums = [];
         $present = [];
         $followed = [];
+        // where each followed link pointed (readlink), so a rollback can make the link again when it is gone
+        $linkTargets = [];
         // a file that is a link to a file outside the install (a capture's arc/ tree: composer.json, composer.lock)
         // is archived by its content, and the rollback writes that content back through the link
         $root = $this->root;
-        $add = static function (string $p) use ($tw, $root, &$sums, &$followed): void {
+        $add = static function (string $p) use ($tw, $root, &$sums, &$followed, &$linkTargets): void {
             $abs = $root . '/' . $p;
             $real = is_link($abs) ? realpath($abs) : false;
             if ($real !== false && is_file($real) && !Fs::inside($root, dirname($real))) {
                 $tw->addFile($p, $real);
                 $sums[$p] = (string) Fs::fingerprint($real);
                 $followed[] = $p;
+                $linkTargets[$p] = (string) readlink($abs);
                 return;
             }
             $tw->addFile($p, $abs);
@@ -161,7 +164,7 @@ final class Backup
             }
         }
         $b['files'] = ['archive' => 'files.tar.gz', 'count' => count($sums), 'paths' => $present, 'lib_dirs' => $libDirs, 'kept' => $kept,
-            'sha256' => (string) hash_file('sha256', $dir . '/files.tar.gz'), 'sums' => $sums, 'followed' => $followed];
+            'sha256' => (string) hash_file('sha256', $dir . '/files.tar.gz'), 'sums' => $sums, 'followed' => $followed, 'link_targets' => $linkTargets];
 
         if ($db !== null) {
             if ($progress) {

@@ -25,7 +25,7 @@ final class Pgsql extends Driver
     protected function connectPdo(): \PDO
     {
         $host = ($this->s['server'] ?? '') !== '' ? $this->s['server'] : 'localhost';
-        if (($this->s['socket'] ?? '') !== '' && $this->s['socket'] !== 'disabled') {
+        if (($this->s['socket'] ?? '') !== '' && $this->s['socket'] !== 'disabled' && is_dir($this->s['socket'])) {
             $host = $this->s['socket'];
         }
         $dsn = 'pgsql:host=' . $host . ';dbname=' . $this->s['database'];

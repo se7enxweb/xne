@@ -155,7 +155,8 @@ final class Rollback
             $before = $g->head();
             // the site's own files (skip-worktree) stay out of git's way as during the upgrade; the untracked files
             // the upgrade let git track are untracked again after the reset (their copies come back from the backup)
-            $keepOwn = array_values(array_intersect((array) ($b['git']['keep_own'] ?? []), $g->skipWorktree()));
+            // (also when a failed move left their flag lifted: the reset must not refuse over them)
+            $keepOwn = array_values((array) ($b['git']['keep_own'] ?? []));
             try {
                 $g->resetKeep((string) $b['git']['head'], $keepOwn, $dir);
             } finally {
@@ -196,7 +197,11 @@ final class Rollback
         $followed = array_flip(array_map('strval', (array) ($b['files']['followed'] ?? [])));
         // a git install's own files (skip-worktree) and the untracked files git started to track come back from the backup
         $gitFiles = $isGit ? array_flip(array_map('strval', array_merge((array) ($b['git']['keep_own'] ?? []), (array) ($b['git']['untracked_same'] ?? [])))) : [];
-        Tar::read($dir . '/' . $b['files']['archive'], static function (array $e, $data) use ($root, $sums, &$n, $isGit, $listing, $mayWrite, $own, $followed, $gitFiles): void {
+        // a followed link the upgrade replaced or removed is made again (backups since 0.3.0.18 record where it pointed);
+        // what stands in its place is moved aside into the backup first
+        $linkTargets = (array) ($b['files']['link_targets'] ?? []);
+        $linkAside = $dir . '/rollback-replaced';
+        Tar::read($dir . '/' . $b['files']['archive'], static function (array $e, $data) use ($root, $sums, &$n, $isGit, $listing, $mayWrite, $own, $followed, $gitFiles, $linkTargets, $linkAside): void {
             $p = $e['name'];
             if (!Fs::safeRel($p) || !isset($sums[$p])) {
                 return;
@@ -227,6 +232,12 @@ final class Rollback
             }
             if ($e['type'] !== 'file') {
                 return;
+            }
+            if (isset($followed[$p]) && !is_link($dst) && isset($linkTargets[$p]) && (string) $linkTargets[$p] !== '') {
+                Guard::guardedMoveAside($root, $p, $linkAside);
+                Fs::mkdir(dirname($dst));
+                Fs::symlink((string) $linkTargets[$p], $dst);
+                $own($dst, $root);
             }
             if (isset($followed[$p]) && is_link($dst)) {
                 // archived by content from behind a link out of the install: written back through the same link

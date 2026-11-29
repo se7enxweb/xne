@@ -112,6 +112,14 @@ target.
 3. Act on every `warn` trap (Valkey cache flush, PHP worker restart on LiteSpeed ...).
 4. When the web server keeps PHP processes with the old classes (PHP-FPM, Velocity, LiteSpeed), reload them. On
    installs that ask for it (`finish=velocity`), xne runs `exp:velocity deploy` itself.
+   **Any change of the tree under a running Velocity instance needs a restart of that instance before it serves
+   signed-in pages again** — an upgrade, a rollback, and also a `git stash` or a file restore before or after one.
+   A persistent worker loads a class the first time it needs it, so workers of an instance that kept running
+   through the change mix classes of the old and the new tree. On 2026-11-29 such workers answered a signed-in
+   member of a hosted site with a page cached for another member (the per-session page cache); a restart of the
+   instance ended it. Restart the instances one at a time (`systemctl restart vcc@<instance>`, or
+   `exp:velocity restart` for an installation's own), or take the site off Velocity first (`vcc fallback <site>`)
+   and return it after the restart.
 5. Setup > Upgrade check in the admin should show no modified kernel file (the manifest landed with the release).
 
 ## Upgrading several installs

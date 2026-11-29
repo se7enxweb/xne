@@ -52,6 +52,21 @@ return [
         t_same(1, count($l));
         t_same('main', $l[0]['database']);
     },
+    'PostgreSQL: a MySQL Socket= left in siteaccesses is no second database and never the host (the kernel ignores it)' => static function (): void {
+        // a hosted install, 2026-11-29: the override names the database (twice; the later block wins), old siteaccess
+        // files still carry Database= and a MySQL Socket=, and xne took them for 2 databases and could not connect
+        $s = t_scratch('dbset-pgsock');
+        \Xne\Fs::atomicWrite($s . '/settings/site.ini', "[DatabaseSettings]\nDatabaseImplementation=ezmysqli\n");
+        \Xne\Fs::atomicWrite($s . '/settings/override/site.ini.append.php', "<?php /*\n[DatabaseSettings]\nDatabaseImplementation=postgresql\nServer=127.0.0.1\nDatabase=old\n[SiteAccessSettings]\nAvailableSiteAccessList[]=a\nAvailableSiteAccessList[]=b\n[DatabaseSettings]\nDatabaseImplementation=postgresql\nServer=127.0.0.1\nPort=6432\nDatabase=site\nUser=u\n*/ ?>\n");
+        \Xne\Fs::atomicWrite($s . '/settings/siteaccess/a/site.ini.append.php', "[DatabaseSettings]\nDatabase=legacy\nSocket=/var/lib/mysql/mysql.sock\n");
+        \Xne\Fs::atomicWrite($s . '/settings/siteaccess/b/site.ini.append.php', "[DatabaseSettings]\nSocket=disabled\n");
+        $l = Factory::settings($s);
+        t_same(1, count($l), json_encode($l));
+        t_same('site', $l[0]['database']);
+        t_same('6432', $l[0]['port']);
+        t_same('', $l[0]['socket']);
+        t_same('a,b', $l[0]['siteaccesses']);
+    },
     'a site over ODBC is its dialect\'s engine; SQL Server and Access over ODBC are refused like their native drivers' => static function (): void {
         $s = t_scratch('dbset-odbc');
         \Xne\Fs::atomicWrite($s . '/settings/site.ini', "[DatabaseSettings]\nDatabaseImplementation=ezmysqli\n");

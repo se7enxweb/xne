@@ -251,9 +251,28 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.17** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.17 -> 0.3.0.18. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.20** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.20 -> 0.3.0.21. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
+
+- **0.3.0.20** (2026-11-29): the tests of 0.3.0.17 to 0.3.0.19 pass on Windows: the git checkouts of `GitMethodTest`
+  keep their line endings (a runner's `core.autocrlf=true` rewrote them), and `SkipStageTest` expects the platform's
+  own argument quoting. 0.3.0.16 to 0.3.0.19 were not tagged: their CI did not run or failed on Windows only in these
+  tests; this release carries all of them.
+
+- **0.3.0.19** (2026-11-29): a PostgreSQL install ignores a MySQL `Socket=`. Old siteaccess files with
+  `Socket=/var/lib/mysql/mysql.sock` made siteaccesses that differ only in it count as several databases (the trap
+  `several-databases` blocked a hosted upgrade), and the PostgreSQL connection took the socket for its folder and
+  failed. The kernel's PostgreSQL driver never reads `Socket=`; xne now drops it for PostgreSQL and uses a socket only
+  when it is a folder.
+
+- **0.3.0.18** (2026-11-29): moves between an install and its backup work across file systems, links kept as links.
+  With the backups on another file system than the install (`/var/lib` and `/var/www` on separate datasets), PHP's
+  `rename()` copied what a site's own `composer.json` link led to and dropped the link, and moving it back failed:
+  a hosted upgrade stopped half way and its rollback refused ("not uptodate"). Guard now moves a link as a link and a
+  file by copy with its mode and owner across file systems, in both directions; git's index is refreshed before a
+  reset; the site's own files are kept out of git's way also when a failed move left their flag lifted; backups
+  record where each followed link pointed and a rollback makes a lost link again.
 
 - **0.3.0.17** (2026-11-29): the git method works on checkouts that keep files as their own, and a rollback leaves
   an untouched database alone. A checkout with skip-worktree files (a `composer.json` linked into a capture's

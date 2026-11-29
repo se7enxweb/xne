@@ -13,7 +13,7 @@ function t_gm_git(string $dir, array $a, string $home): array
 {
     $env = ['GIT_AUTHOR_NAME' => 't', 'GIT_AUTHOR_EMAIL' => 't@example.com', 'GIT_COMMITTER_NAME' => 't', 'GIT_COMMITTER_EMAIL' => 't@example.com',
         'HOME' => $home, 'GIT_CONFIG_NOSYSTEM' => '1'];
-    $r = \Xne\Proc::run(array_merge(['git', '-c', 'safe.directory=*', '-C', $dir], $a), null, $env);
+    $r = \Xne\Proc::run(array_merge(['git', '-c', 'safe.directory=*', '-c', 'core.autocrlf=false', '-C', $dir], $a), null, $env);
     t_same(0, $r['exit'], implode(' ', $a) . ': ' . $r['err']);
     return $r;
 }
@@ -39,10 +39,12 @@ function t_gm_world(string $name, string $untrackedOther = ''): array
     $root = t_install_from($rel, 'v6.0.14', $s . '/site', '6.0.14');
     file_put_contents($root . '/.gitignore', "/var/\n/settings/override/\n");
     t_gm_git($root, ['init', '-q', '-b', 'main'], $s);
+    // the files as they are on every platform (a Windows runner's core.autocrlf=true would rewrite them on checkout)
+    t_gm_git($root, ['config', 'core.autocrlf', 'false'], $s);
     t_gm_git($root, ['add', '-A'], $s);
     t_gm_git($root, ['commit', '-q', '-m', 'v6.0.14'], $s);
     // the upstream: a clone moved to v6.0.15
-    t_gm_git($s, ['clone', '-q', $root, $s . '/up'], $s);
+    t_gm_git($s, ['clone', '-q', '-c', 'core.autocrlf=false', $root, $s . '/up'], $s);
     $up = $s . '/up';
     \Xne\Tar::read($rel . '/v6.0.15.tar.gz', static function (array $e, $data) use ($up): void {
         $p = substr($e['name'], (int) strpos($e['name'], '/') + 1);
@@ -157,5 +159,45 @@ return [
         t_same((int) $nobody['uid'], fileowner($root . '/kernel/new.php'));
         $left = trim(\Xne\Proc::run(['find', $root . '/.git', '-user', 'root'])['out']);
         t_same('', $left, 'nothing in .git is root\'s');
+    },
+    'the backup on another file system: the site\'s links stay links through the upgrade, a failed one and the rollback' => static function (): void {
+        $shm = '/dev/shm';
+        if (!is_dir($shm) || !is_writable($shm) || @stat($shm)['dev'] === @stat(dirname(__DIR__, 2) . '/var')['dev']) {
+            t_true(true, 'needs /dev/shm on another file system; skipped');
+            return;
+        }
+        [$s, $root, $env, $sha] = t_gm_world('gmxfs');
+        $state = $shm . '/xne-test-' . getmypid() . '-' . bin2hex(random_bytes(3));
+        $env['XNE_STATE_DIR'] = $state;
+        $tree = t_tree($root);
+        // a failure after the files: the rollback must give back the link and its flag
+        [$x, , $err, $j] = t_xne(['upgrade', '--root=' . $root, '--method=git', '--json'], $env + ['XNE_TEST_FAIL_AFTER' => 'files']);
+        t_same(1, $x, $err);
+        t_true($j['result']['rolled_back'] === true, json_encode($j['result']));
+        t_true(is_link($root . '/composer.json') && readlink($root . '/composer.json') === $s . '/arc/composer.json', 'the link survives a failed upgrade across file systems');
+        t_same($tree, t_tree($root), 'files back exactly');
+        // the upgrade itself
+        [$x, $out, $err] = t_xne(['upgrade', '--root=' . $root, '--method=git', '--json'], $env);
+        t_same(0, $x, $out . $err);
+        t_same($sha, (new \Xne\Method\Git($root))->head());
+        t_true(is_link($root . '/composer.json') && readlink($root . '/composer.json') === $s . '/arc/composer.json', 'still the link into arc/ after the upgrade');
+        t_same("{\"name\": \"se7enxweb/exponential\", \"site\": true}\n", file_get_contents($s . '/arc/composer.json'));
+        [$x2, , $err2] = t_xne(['rollback', '--root=' . $root, '--json'], $env);
+        t_same(0, $x2, $err2);
+        t_same($tree, t_tree($root), 'files back exactly after the rollback');
+        t_true(is_link($root . '/composer.json'), 'still a link after the rollback');
+        \Xne\Proc::run(['rm', '-rf', $state]);
+    },
+    'a rollback makes a followed link again when it is gone (backups record where it pointed)' => static function (): void {
+        [$s, $root, $env] = t_gm_world('gmrelink');
+        [$x, , $err] = t_xne(['upgrade', '--root=' . $root, '--method=git', '--json'], $env);
+        t_same(0, $x, $err);
+        // something replaced the link by a plain copy of what it led to
+        $content = (string) file_get_contents($root . '/composer.json');
+        \Xne\Client\Guard::guardedMoveAside($root, 'composer.json', (string) glob($s . '/state/installs/*/backups/*')[0] . '/test-aside');
+        file_put_contents($root . '/composer.json', $content);
+        [$x2, , $err2] = t_xne(['rollback', '--root=' . $root, '--json'], $env);
+        t_same(0, $x2, $err2);
+        t_true(is_link($root . '/composer.json') && readlink($root . '/composer.json') === $s . '/arc/composer.json', 'the link is made again');
     },
 ];
