@@ -151,7 +151,17 @@ final class Rollback
 
         if (($b['method'] ?? '') === 'git' && !empty($b['git']['head'])) {
             $this->say('rollback: git reset --keep ' . substr((string) $b['git']['head'], 0, 12));
-            (new Git($this->root))->resetKeep((string) $b['git']['head']);
+            $g = new Git($this->root);
+            $before = $g->head();
+            // the site's own files (skip-worktree) stay out of git's way as during the upgrade; the untracked files
+            // the upgrade let git track are untracked again after the reset (their copies come back from the backup)
+            $keepOwn = array_values(array_intersect((array) ($b['git']['keep_own'] ?? []), $g->skipWorktree()));
+            try {
+                $g->resetKeep((string) $b['git']['head'], $keepOwn, $dir);
+            } finally {
+                $o = $this->owner($b);
+                $g->giveBack((int) $o['uid'], (int) $o['gid'], $before !== (string) $b['git']['head'] ? $g->changed($before) : []);
+            }
             $done['git_reset'] = $b['git']['head'];
         } else {
             $this->say('rollback: moving ' . count($added) . ' added file(s) aside');
@@ -184,7 +194,9 @@ final class Rollback
             }
         };
         $followed = array_flip(array_map('strval', (array) ($b['files']['followed'] ?? [])));
-        Tar::read($dir . '/' . $b['files']['archive'], static function (array $e, $data) use ($root, $sums, &$n, $isGit, $listing, $mayWrite, $own, $followed): void {
+        // a git install's own files (skip-worktree) and the untracked files git started to track come back from the backup
+        $gitFiles = $isGit ? array_flip(array_map('strval', array_merge((array) ($b['git']['keep_own'] ?? []), (array) ($b['git']['untracked_same'] ?? [])))) : [];
+        Tar::read($dir . '/' . $b['files']['archive'], static function (array $e, $data) use ($root, $sums, &$n, $isGit, $listing, $mayWrite, $own, $followed, $gitFiles): void {
             $p = $e['name'];
             if (!Fs::safeRel($p) || !isset($sums[$p])) {
                 return;
@@ -196,7 +208,7 @@ final class Rollback
                         $inLib = true;
                     }
                 }
-                if (!$inLib) {
+                if (!$inLib && !isset($gitFiles[$p])) {
                     return;
                 }
             }

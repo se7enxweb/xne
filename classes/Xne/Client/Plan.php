@@ -133,6 +133,17 @@ final class Plan
                 }
                 $files = $g->has((string) $rel->meta['sha']) ? $g->changed((string) $rel->meta['sha']) : [];
                 $d['git']['target_present'] = $g->has((string) $rel->meta['sha']);
+                // the site's own files (skip-worktree) stay the site's across the move; untracked files the target
+                // tracks are moved into the backup when they are already the target's, else the plan is blocked
+                $d['git']['skip_worktree'] = $g->skipWorktree();
+                if ($d['git']['target_present']) {
+                    $d['git']['kept_own'] = $g->keptOwn((string) $rel->meta['sha']);
+                    $coll = $g->untrackedCollisions((string) $rel->meta['sha']);
+                    $d['git']['untracked_same'] = $coll['same'];
+                    foreach (array_slice($coll['differ'], 0, 10) as $x) {
+                        $d['blocked'][] = "git: the untracked file $x is tracked by the target with other content: move it out of the install or commit it";
+                    }
+                }
                 $d['git']['changed'] = count($files);
                 $diff = ['add' => [], 'update' => $files, 'remove' => [], 'local_edits' => [], 'kept_retired' => [], 'protected' => [], 'shared' => [], 'links' => [], 'same' => 0];
                 if (!$d['git']['target_present']) {

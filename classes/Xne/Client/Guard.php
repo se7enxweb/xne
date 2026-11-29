@@ -59,6 +59,33 @@ final class Guard
     }
 
     /**
+     * Moves $asideRoot/$rel (a file or link guardedMoveAside() put into a backup) back to $root/$rel. Whatever is at
+     * $root/$rel now is first moved aside into $replacedRoot (inside the backup too): nothing is removed.
+     */
+    public static function guardedMoveBack(string $asideRoot, string $rel, string $root, string $replacedRoot): void
+    {
+        if (!Fs::safeRel($rel)) {
+            throw new XneException("refused to move $rel back: unsafe path");
+        }
+        if (!is_file(dirname($asideRoot) . '/' . self::MARKER) && !is_file($asideRoot . '/' . self::MARKER)) {
+            throw new XneException("refused to move $rel back: $asideRoot is not inside an xne backup");
+        }
+        $src = $asideRoot . '/' . $rel;
+        if (!is_file($src) && !is_link($src)) {
+            return;
+        }
+        $dst = $root . '/' . $rel;
+        if (!Fs::inside($root, dirname($dst))) {
+            throw new XneException("refused to move $rel back: its folder leads out of the install");
+        }
+        self::guardedMoveAside($root, $rel, $replacedRoot);
+        Fs::mkdir(dirname($dst));
+        if (!@rename($src, $dst)) {
+            throw new XneException("cannot move $rel back from the backup");
+        }
+    }
+
+    /**
      * Removes the install folder $root/$rel and the folders below it once they are empty (their files moved aside
      * into a backup); a folder that still holds anything, a link and a path that leads out of the install are left.
      */

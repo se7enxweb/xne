@@ -39,7 +39,11 @@ final class Health
             }
             $out['files'] = 'ok (' . (count($diff['add']) + count($diff['update']) + count($diff['local_edits'])) . ' written, ' . count($diff['remove']) . ' retired)';
         }
-        if (isset($target['share/filelist.md5'])) {
+        // the site's own files of a git checkout (skip-worktree, kept by the git method) are no difference
+        $own = $diff !== null ? array_flip((array) ($diff['own'] ?? [])) : [];
+        if (isset($own['share/filelist.md5'])) {
+            $out['manifest'] = 'not checked: the site keeps its own share/filelist.md5 (skip-worktree)';
+        } elseif (isset($target['share/filelist.md5'])) {
             if (Fs::fingerprint($root . '/share/filelist.md5') !== $target['share/filelist.md5']) {
                 throw new XneException('health: share/filelist.md5 is not the release\'s own');
             }
@@ -48,7 +52,7 @@ final class Health
             // left as a link by the file patch on purpose and listed in the plan as "links": it is no difference
             // and a release file in a Composer folder (or composer.json, composer.lock) follows composer.lock, not
             // the release: the libraries stage installed it (FilePatch "packages")
-            $links = $diff !== null ? array_flip(array_merge((array) ($diff['links'] ?? []), (array) ($diff['packages'] ?? []))) : [];
+            $links = ($diff !== null ? array_flip(array_merge((array) ($diff['links'] ?? []), (array) ($diff['packages'] ?? []))) : []) + $own;
             $bad = [];
             foreach ($mf as $p => $sum) {
                 if (isset($target[$p]) && $target[$p] === $sum && !isset($links[$p]) && Fs::fingerprint($root . '/' . $p) !== $sum) {

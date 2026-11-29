@@ -97,6 +97,8 @@ final class Apply
         $tree = $plan->target->tree();
         $sha = (string) $d['target']['sha'];
         $git = $method === 'git' ? new Git($this->root) : null;
+        $keepOwn = [];
+        $untrackedSame = [];
 
         if ($git !== null) {
             $this->say('git: fetching ' . substr($sha, 0, 12));
@@ -106,11 +108,21 @@ final class Apply
                 throw XneException::refused('git: ' . $x);
             }
             $diff['update'] = $git->changed($sha);
+            // the site's own files (skip-worktree) the move changes stay the site's; untracked files the target
+            // tracks go into the backup when they are already the target's, and refuse the upgrade otherwise
+            $keepOwn = $git->keptOwn($sha);
+            $coll = $git->untrackedCollisions($sha);
+            if ($coll['differ'] !== []) {
+                throw XneException::refused('git: untracked files the target tracks with other content: ' . implode(', ', array_slice($coll['differ'], 0, 10)) . ' (move them out of the install or commit them)');
+            }
+            $untrackedSame = $coll['same'];
+            $diff['own'] = $keepOwn;
         }
 
         // backup
-        // a git install keeps its old files in git itself (the rollback is git reset --keep); a file patch archives them
-        $changed = $git !== null ? [] : array_merge($diff['update'] ?? [], $diff['local_edits'] ?? [], $diff['remove'] ?? []);
+        // a git install keeps its old files in git itself (the rollback is git reset --keep); a file patch archives
+        // them. The site's own files of a git install and the untracked files git will write are archived too.
+        $changed = $git !== null ? array_merge($keepOwn, $untrackedSame) : array_merge($diff['update'] ?? [], $diff['local_edits'] ?? [], $diff['remove'] ?? []);
         if ($method === 'filepatch' && ($opt['shared'] ?? '') === 'write') {
             $changed = array_merge($changed, $diff['shared']);
         }
@@ -121,7 +133,7 @@ final class Apply
         $bk = new Backup($this->cfg, $this->root);
         $info = [
             'from_version' => $d['install']['version'], 'target' => $d['target'], 'method' => $method,
-            'git' => $git !== null ? ['head' => $git->head(), 'branch' => $det['git']['branch'] ?? ''] : null,
+            'git' => $git !== null ? ['head' => $git->head(), 'branch' => $det['git']['branch'] ?? '', 'keep_own' => $keepOwn, 'untracked_same' => $untrackedSame] : null,
             'maintenance' => $this->cfg->get('maintenance'),
             // the rollback restores files as this user (xne runs as root; a restored file owned by root would make
             // the next detection take root for the install's owner, and the kernel's tools would run as root)
@@ -138,6 +150,9 @@ final class Apply
         $this->checkpoint('backup');
 
         $maintOn = false;
+        // whether a step that writes the database has started: a rollback before it leaves the database alone (its
+        // restore takes locks a live site waits on, and can only give back what is already there)
+        $dbTouched = false;
         $applied = ['added' => [], 'written' => 0, 'removed' => 0];
         try {
             if ($this->cfg->get('maintenance') === 'page') {
@@ -148,8 +163,19 @@ final class Apply
             // files
             if ($git !== null) {
                 $this->say('git: fast-forward to ' . substr($sha, 0, 12));
-                $git->fastForward($sha);
+                try {
+                    $git->fastForward($sha, $keepOwn, $untrackedSame, (string) $b['dir']);
+                } finally {
+                    // root's git leaves .git/index and the files it wrote owned by root: give them to the owner
+                    $git->giveBack((int) $owner['uid'], (int) $owner['gid'], array_merge($diff['update'], $keepOwn));
+                }
                 $res['steps'][] = 'git fast-forward ' . substr((string) $b['git']['head'], 0, 12) . '..' . substr($sha, 0, 12);
+                if ($keepOwn !== []) {
+                    $res['steps'][] = "the site's own files kept (skip-worktree): " . implode(', ', $keepOwn);
+                }
+                if ($untrackedSame !== []) {
+                    $res['steps'][] = 'untracked files already the target\'s, now tracked: ' . implode(', ', $untrackedSame);
+                }
             } else {
                 $this->say('files: writing ' . (count($diff['add']) + count($diff['update']) + count($diff['local_edits'])) . ', retiring ' . count($diff['remove']));
                 $applied['added'] = $diff['add'];
@@ -185,7 +211,8 @@ final class Apply
                     . count((array) $d['composer']['kept']) . ' site package(s) kept';
             }
 
-            // libraries + database + scripts
+            // libraries + database + scripts (from here on the database may change)
+            $dbTouched = true;
             $mode = $d['database']['mode'];
             $ran = [];
             if ($mode === 'kernel') {
@@ -267,7 +294,10 @@ final class Apply
                     }
                 }
                 $b = $bk->setState($b, 'rolling-back', ['applied' => $applied, 'error' => $e->getMessage()]);
-                $rb = (new Rollback($this->cfg, $this->root, $this->progress))->run($b);
+                $rb = (new Rollback($this->cfg, $this->root, $this->progress))->run($b, $dbTouched);
+                if (!$dbTouched) {
+                    $res['steps'][] = 'the database was not restored: no step that writes it had started';
+                }
                 $bk->setState($b, 'rolled-back', ['rollback' => $rb]);
                 $res['rolled_back'] = true;
                 $res['rollback'] = $rb;

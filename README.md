@@ -251,9 +251,20 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.16** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.16 -> 0.3.0.17. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.17** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.17 -> 0.3.0.18. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
+
+- **0.3.0.17** (2026-11-29): the git method works on checkouts that keep files as their own, and a rollback leaves
+  an untouched database alone. A checkout with skip-worktree files (a `composer.json` linked into a capture's
+  `arc/`, `robots.txt`, `share/filelist.md5`) or an untracked file the target tracks made `git merge --ff-only`
+  refuse. The plan now lists them (`git.kept_own`, `git.untracked_same`) and blocks on an untracked file with other
+  content; the fast-forward keeps the site's own files (link and flag) and takes in the untracked ones, everything
+  moved through the backup and nothing removed (`Guard::guardedMoveBack`); the health check and the rollback treat
+  them the same way. Root's git left `.git/index` and new files owned by root in the owner's checkout; they are
+  given back after every git move. The automatic rollback restored the database even when no step that writes it
+  had started, taking locks the live site waited on (one restore deadlocked); it now restores it only after the
+  libraries, database or scripts step has started. `GitMethodTest` covers it on a real checkout.
 
 - **0.3.0.16** (2026-11-29): the libraries stage can be skipped on purpose. An install whose extensions are live git
   checkouts must never have Composer run over them; with `libraries=skip` the kernel still reported the libraries
