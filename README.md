@@ -251,9 +251,14 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.20** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.20 -> 0.3.0.21. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.21** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.21 -> 0.3.0.22. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
+
+- **0.3.0.21** (2026-11-29): the file moves of 0.3.0.18 work on Windows: PHP there has no `lchown()`, so every
+  upgrade and rollback that moved a file into or out of a backup stopped ("Call to undefined function lchown()"),
+  and a rename that Windows refuses (a file in use) falls back to a copy again, as before 0.3.0.18. Linux and the
+  other systems with owners are unchanged.
 
 - **0.3.0.20** (2026-11-29): the tests of 0.3.0.17 to 0.3.0.19 pass on Windows: the git checkouts of `GitMethodTest`
   keep their line endings (a runner's `core.autocrlf=true` rewrote them), and `SkipStageTest` expects the platform's

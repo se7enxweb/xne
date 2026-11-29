@@ -69,7 +69,8 @@ final class Guard
                 return false;
             }
             $st = @lstat($src);
-            if (is_array($st)) {
+            // the owner is kept where the platform has owners (no lchown() on Windows)
+            if (is_array($st) && function_exists('lchown')) {
                 @lchown($dst, $st['uid']);
                 @lchgrp($dst, $st['gid']);
             }
@@ -77,15 +78,18 @@ final class Guard
         }
         $a = @stat($src);
         $b = @stat(dirname($dst));
-        if (is_array($a) && is_array($b) && $a['dev'] === $b['dev']) {
-            return @rename($src, $dst);
+        // the same file system: a rename (and when it fails, as Windows does on a file in use, the copy below)
+        if (is_array($a) && is_array($b) && $a['dev'] === $b['dev'] && @rename($src, $dst)) {
+            return true;
         }
         if (!is_array($a) || !@copy($src, $dst)) {
             return false;
         }
         @chmod($dst, $a['mode'] & 07777);
-        @chown($dst, $a['uid']);
-        @chgrp($dst, $a['gid']);
+        if (function_exists('posix_geteuid')) {
+            @chown($dst, $a['uid']);
+            @chgrp($dst, $a['gid']);
+        }
         return @unlink($src);
     }
 
