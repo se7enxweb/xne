@@ -40,6 +40,9 @@ final class Config
         'skip_reason' => '',
         'health_url' => '',
         'protect' => 'settings/override,settings/siteaccess,var,config.php,config.cluster.php,.htaccess',
+        // the site's own kernel files (a kept patch, robots.txt, favicon.ico) are never written, on top of protect; an
+        // install names them in settings/override/xne.ini.append.php [NetworkSettings] Keep[]
+        'keep' => '',
         'cache_tags' => 'ini,template,content',
         'index_ttl' => '3600',
         'timeout' => '3600',
@@ -61,7 +64,7 @@ final class Config
     private const INI_KEYS = [
         'Channel' => 'channel', 'Method' => 'method', 'Maintenance' => 'maintenance', 'MaintenanceUntil' => 'maintenance_until',
         'BackupKeep' => 'backup_keep', 'Finish' => 'finish', 'DatabaseUpgrade' => 'db_upgrade', 'DatabaseRestore' => 'db_restore', 'Libraries' => 'libraries',
-        'HealthURL' => 'health_url', 'Sources' => 'sources', 'RunAs' => 'run_as', 'PHP' => 'php', 'Composer' => 'composer', 'CacheTags' => 'cache_tags', 'NetworkURL' => 'network_url', 'ReportLevel' => 'report_level', 'Notify' => 'notify',
+        'HealthURL' => 'health_url', 'Sources' => 'sources', 'RunAs' => 'run_as', 'PHP' => 'php', 'Composer' => 'composer', 'CacheTags' => 'cache_tags', 'NetworkURL' => 'network_url', 'ReportLevel' => 'report_level', 'Notify' => 'notify', 'Keep' => 'keep',
     ];
 
     /** @var array<string,string> */

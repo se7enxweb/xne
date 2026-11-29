@@ -49,6 +49,10 @@ Read:
   the site's owner (a template change, a hot fix) before you upgrade, or right after it.
 - **protected**: files the release has that xne never writes (`settings/override`, `settings/siteaccess`, `var`,
   `config.php`, `.htaccess` ...). Compare them with the release by hand when a release note asks for it.
+- **the site's own files** (since 0.3.0.24): kernel files a site keeps as its own on purpose (a patch it carries,
+  `robots.txt`, `favicon.ico`) are listed in `settings/override/xne.ini.append.php`, `[NetworkSettings] Keep[]`
+  (a path or a folder per line). They are protected like the paths above: never written, no local edit, and no
+  difference for the health check. Compare them with the release after each upgrade.
 - **Composer's** (since 0.3.0.4): in an install whose libraries Composer manages (`vendor/composer/installed.json`),
   files in `vendor/`, in every package's install path and in the extension folders `composer.lock` names, and
   `composer.json` / `composer.lock` themselves, are never written or retired by the file patch. Releases moved

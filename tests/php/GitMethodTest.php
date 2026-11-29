@@ -30,7 +30,7 @@ function t_gm_world(string $name, string $untrackedOther = ''): array
     $rel = $s . '/releases';
     $status = "<?php\necho json_encode(['format' => 'exp-upgrade/1', 'stages' => [], 'errors' => [], 'exit' => 0]), \"\\n\";\nexit(0);\n";
     $upgrade = "<?php\n\$pdo = new PDO('sqlite:var/storage/sqlite3/test.db');\n\$pdo->exec(\"UPDATE ezsite_data SET value='6.0.15stable' WHERE name='ezpublish-version'\");\necho json_encode(['summary' => ['applied' => 1], 'stages' => []]), \"\\n\";\nexit(0);\n";
-    $kernel = ['bin/php/upgrade.php' => $upgrade, 'bin/php/upgradestatus.php' => $status];
+    $kernel = ['bin/php/upgrade.php' => $upgrade, 'bin/php/upgradestatus.php' => $status, 'design/admin3/images/1x1.gif' => "GIF89a\n"];
     $v14 = $kernel + ['composer.json' => "{\"name\": \"se7enxweb/exponential\", \"v\": 14}\n", 'robots.txt' => "# 14\n"];
     $v15 = $kernel + ['composer.json' => "{\"name\": \"se7enxweb/exponential\", \"v\": 15}\n", 'robots.txt' => "# 15\n",
         'kernel/new.php' => "<?php // new in 15\n", 'kernel/other.php' => "<?php // other in 15\n"];
@@ -122,6 +122,23 @@ return [
         t_same($db, t_db($root), 'database back exactly');
         t_same(['composer.json', 'robots.txt'], $git->skipWorktree(), 'the flag survives the rollback');
         t_same("?? kernel/new.php", trim($git->git(['status', '--porcelain', '--', 'kernel/new.php'])['out']), 'untracked again');
+    },
+    'upgrade: a site\'s own file the move leaves alone (missing or changed) is no health failure' => static function (): void {
+        // digg.one (2026-11-29): a trimmed design/admin3 and a site's own .autoloadignore, both skip-worktree and both
+        // the same in the old and the new release, failed the health check ("65 kernel file(s) differ from
+        // share/filelist.md5") and the upgrade rolled back
+        [$s, $root, $env, $sha] = t_gm_world('gmownall');
+        unlink($root . '/design/admin3/images/1x1.gif');
+        file_put_contents($root . '/bin/php/upgradestatus.php', file_get_contents($root . '/bin/php/upgradestatus.php') . "// the site's own\n");
+        t_gm_git($root, ['update-index', '--skip-worktree', 'design/admin3/images/1x1.gif', 'bin/php/upgradestatus.php'], $s);
+        [$x, $out, $err, $j] = t_xne(['upgrade', '--root=' . $root, '--method=git', '--json'], $env);
+        t_same(0, $x, $out . $err);
+        $git = new \Xne\Method\Git($root);
+        t_same($sha, $git->head());
+        t_true(!file_exists($root . '/design/admin3/images/1x1.gif'), 'the file the site removed stays removed');
+        t_true(substr((string) file_get_contents($root . '/bin/php/upgradestatus.php'), -18) === "// the site's own\n", 'the site\'s own text stays');
+        t_same(['bin/php/upgradestatus.php', 'composer.json', 'design/admin3/images/1x1.gif', 'robots.txt'], $git->skipWorktree(), 'every flag kept');
+        t_true(isset($j['result']['health']['manifest']) && strpos((string) $j['result']['health']['manifest'], 'ok') === 0, json_encode($j['result']['health'] ?? null));
     },
     'a failure before any database step rolls back the files and leaves the database alone' => static function (): void {
         [, $root, $env] = t_gm_world('gmfail');

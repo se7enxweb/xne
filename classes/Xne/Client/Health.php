@@ -52,7 +52,11 @@ final class Health
             // left as a link by the file patch on purpose and listed in the plan as "links": it is no difference
             // and a release file in a Composer folder (or composer.json, composer.lock) follows composer.lock, not
             // the release: the libraries stage installed it (FilePatch "packages")
-            $links = ($diff !== null ? array_flip(array_merge((array) ($diff['links'] ?? []), (array) ($diff['packages'] ?? []))) : []) + $own;
+            // and a protected file (settings/siteaccess, config.php ...) or a file in a shared folder left alone
+            // (--shared=skip) is never written on purpose: the site's own copy is no difference either (a written
+            // shared file, --shared=write, equals the release and passes the check anyway)
+            $links = ($diff !== null ? array_flip(array_merge((array) ($diff['links'] ?? []), (array) ($diff['packages'] ?? []),
+                (array) ($diff['protected'] ?? []), (array) ($diff['shared'] ?? []))) : []) + $own;
             $bad = [];
             foreach ($mf as $p => $sum) {
                 if (isset($target[$p]) && $target[$p] === $sum && !isset($links[$p]) && Fs::fingerprint($root . '/' . $p) !== $sum) {

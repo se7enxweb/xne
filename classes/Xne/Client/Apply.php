@@ -116,7 +116,10 @@ final class Apply
                 throw XneException::refused('git: untracked files the target tracks with other content: ' . implode(', ', array_slice($coll['differ'], 0, 10)) . ' (move them out of the install or commit them)');
             }
             $untrackedSame = $coll['same'];
-            $diff['own'] = $keepOwn;
+            // every file the site keeps as its own (skip-worktree) is no difference for the health check, not only
+            // the ones this move changes: a site's own file the release leaves alone (a robots.txt, a trimmed design
+            // folder, an .autoloadignore of its own) differs from share/filelist.md5 before and after the move alike
+            $diff['own'] = $git->skipWorktree();
         }
 
         // backup

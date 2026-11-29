@@ -282,4 +282,48 @@ return [
         t_true(strpos((string) $j['result']['error'], 'kernel/same.php') !== false, (string) $j['result']['error']);
         t_true($j['result']['rolled_back'] === true);
     },
+    'a protected file the release carries and the site changed is no health failure' => static function (): void {
+        // kracker.org (2026-11-29): the release carries settings/siteaccess/mysite and plain/site.ini.append, the site
+        // has its own (protected, never written); the target's manifest lists them, so the manifest check counted
+        // them as changed kernel files and an upgrade by file patch would have rolled back
+        $s = t_scratch('protecthealth');
+        $rel = $s . '/releases';
+        $own = ['settings/siteaccess/plain/site.ini.append' => "[SiteSettings]\nSiteName=plain\n", 'kernel/same.php' => "<?php // same\n"];
+        t_fake_release($rel, 'v6.0.14', 'tag', '6.0.14', $own);
+        t_fake_release($rel, 'v6.0.15', 'tag', '6.0.15', $own + ['kernel/new.php' => "<?php // new\n"]);
+        $env = ['XNE_STATE_DIR' => $s . '/state', 'XNE_CACHE_DIR' => $s . '/cache', 'XNE_SOURCES' => 'local', 'XNE_LOCAL_SOURCE' => $rel, 'XNE_CONF' => $s . '/none.conf'];
+        $root = t_install_from($rel, 'v6.0.14', $s . '/site', '6.0.14');
+        file_put_contents($root . '/settings/siteaccess/plain/site.ini.append', "[SiteSettings]\nSiteName=the site's own\n");
+        [$x, $out, $err, $j] = t_xne(['upgrade', '--root=' . $root, '--method=filepatch', '--json'], $env);
+        t_same(0, $x, $out . $err . json_encode($j['result'] ?? null));
+        t_same("[SiteSettings]\nSiteName=the site's own\n", file_get_contents($root . '/settings/siteaccess/plain/site.ini.append'), 'never written');
+        t_true(is_file($root . '/kernel/new.php'));
+        t_true(strpos((string) $j['result']['health']['manifest'], 'ok') === 0, json_encode($j['result']['health'] ?? null));
+    },
+    '--shared=skip: the shared files left as they are are no health failure' => static function (): void {
+        [$s, $rel, $env] = t_world_shared('sharedskiphealth');
+        $root = t_install_shared($rel, $s);
+        [$x, $out, $err, $j] = t_xne(['upgrade', '--root=' . $root, '--shared=skip', '--json'], $env);
+        t_same(0, $x, $out . $err . json_encode($j['result'] ?? null));
+        t_same("<?php // ext 14\n", file_get_contents($s . '/elsewhere/shx/a.php'), 'the shared file is left alone');
+        t_true(is_file($root . '/kernel/new.php'));
+    },
+    'Keep[] in the install\'s xne.ini: the site\'s own kernel files are never written and pass the health check' => static function (): void {
+        // kracker.org (2026-11-29) carries patches of its own in kernel files the release changes (runcronjobs.php,
+        // ezini.php) and its own robots.txt and favicon.ico: listed in Keep[], they stay the site's
+        [$s, $rel, $env] = t_world('keepown');
+        $root = t_install_from($rel, 'v6.0.14', $s . '/site', '6.0.14');
+        file_put_contents($root . '/kernel/edited.php', "<?php // the site's own patch\n");
+        \Xne\Fs::atomicWrite($root . '/settings/override/xne.ini.append.php', "<?php /*\n[NetworkSettings]\nKeep[]\nKeep[]=kernel/edited.php\n*/ ?>\n");
+        [$x, , $err, $j] = t_xne(['plan', '--root=' . $root, '--method=filepatch', '--json'], $env);
+        t_same(0, $x, $err);
+        t_same([], $j['result']['local_edits'], 'a kept file is no local edit');
+        t_same(1, $j['result']['files']['protected']);
+        [$x, $out, $err, $j] = t_xne(['upgrade', '--root=' . $root, '--method=filepatch', '--json'], $env);
+        t_same(0, $x, $out . $err . json_encode($j['result'] ?? null));
+        t_same("<?php // the site's own patch\n", file_get_contents($root . '/kernel/edited.php'), 'never written');
+        t_same([], $j['result']['kept_aside']);
+        t_true(is_file($root . '/kernel/new.php'));
+        t_true(strpos((string) $j['result']['health']['manifest'], 'ok') === 0, json_encode($j['result']['health'] ?? null));
+    },
 ];

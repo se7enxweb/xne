@@ -131,6 +131,7 @@ Channel=stable           # stable | beta | main | security
 Maintenance=keep         # keep serving (default) | page (503 page, admins can sign in)
 BackupKeep=5
 HealthURL[]=https://www.example.com/
+Keep[]=robots.txt          # the site's own files: never written, no local edit (on top of protect)
 ```
 
 Server-wide: `/etc/xne/xne.conf` (see `etc/xne.conf.example` in the package). Any key also takes

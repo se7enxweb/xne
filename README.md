@@ -251,10 +251,14 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.23** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.23 -> 0.3.0.24. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.24** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.24 -> 0.3.0.25. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
 
+- **0.3.0.24** (2026-11-29): a site keeps files of its own through a file patch with `Keep[]` in its
+  `settings/override/xne.ini.append.php` (never written, no local edit, no health difference); the health check no
+  longer counts protected files or shared files left alone (`--shared=skip`) as changed kernel files, which rolled a
+  good upgrade back. doc/upgrade-guide.md.
 - **0.3.0.23** (2026-11-29): a rollback restores a MySQL/MariaDB or PostgreSQL database into fresh tables beside the
   live ones (a fresh database or prefixed tables, a fresh schema) and swaps them in at once, so the site keeps its old
   data while a long restore loads instead of answering 500; a load that fails leaves the live tables untouched.

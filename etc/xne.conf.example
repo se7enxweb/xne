@@ -54,6 +54,9 @@ libraries=auto
 health_url=
 # Paths a file patch never writes (comma list).
 protect=settings/override,settings/siteaccess,var,config.php,config.cluster.php,.htaccess
+# The site's own files a file patch never writes, on top of protect (comma list); per install rather in
+# settings/override/xne.ini.append.php [NetworkSettings] Keep[].
+keep=
 # Longest run of one kernel tool, in seconds.
 timeout=3600
 

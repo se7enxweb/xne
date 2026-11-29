@@ -96,7 +96,8 @@ final class Plan
         }
 
         // the file diff
-        $protect = $cfg->list('protect');
+        // protected paths and the site's own files it keeps (Keep[]) are never written
+        $protect = array_merge($cfg->list('protect'), $cfg->list('keep'));
         $diff = null;
         if ($method === 'filepatch') {
             $baseRef = Ranker::tagOf($refs, $current);
