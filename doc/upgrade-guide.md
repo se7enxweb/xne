@@ -57,8 +57,12 @@ Read:
 - **composer.json**: in such an install it follows the release's file, merged: the release's file, plus the
   site's extension packages the release no longer requires, at `>=` their locked version (a release that drops an
   extension never uninstalls one the site uses, and the release's own packages, exponential-php-floor above all,
-  may need a newer one); other requirements the release dropped go (libraries it replaced).
-  The plan lists the new packages, the changed constraints, the site extensions kept and what was dropped. A
+  may need a newer one). Every other installed package the site requires is kept as well, with the site's own
+  constraint and at its locked version (since 0.3.0.15: a payment library such as `stripe/stripe-php` was dropped
+  before, which would have uninstalled it). A site requirement goes only when the release marks it as removed (its
+  `replace`, its `extra.xne.removed[]`), when it is a kernel library releases replaced (`zetacomponents/*`), when
+  it was never installed (not in `composer.lock`), or when `--drop=<package>` names it.
+  The plan lists the new packages, the changed constraints, the site packages kept and what goes. A
   `composer.json` that is a link into a capture's `arc/` folder is written through the link.
 - **database**: `kernel` means the kernel's own `exp:upgrade` runs (its stages are listed); `sql` lists the
   `update/database/<engine>/` files that run, in order. When composer.json changes, the `libraries` stage runs

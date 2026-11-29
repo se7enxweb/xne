@@ -251,9 +251,18 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.14** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.14 -> 0.3.0.15. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.15** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.15 -> 0.3.0.16. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
+
+- **0.3.0.15** (2026-11-28): composer.json keeps every installed package a site requires and the release does not
+  list. Before, only the site's extension packages were kept and any other site requirement was dropped: the plan
+  of a hosted store dropped `stripe/stripe-php`, which its Stripe checkout runs on, and the libraries stage would
+  have uninstalled it. A kept library keeps the site's own constraint and its locked version (it is left out of
+  the update list). A site requirement now goes only when the release marks it as removed (its `replace`, its
+  `extra.xne.removed[]`), when it is a kernel library releases replaced (`zetacomponents/*`), when it was never
+  installed (not in `composer.lock`), or when the new `--drop=<package>[,vendor/*]` names it. The plan lists the
+  kept site packages with their constraints. `ComposerTest` covers each case.
 
 - **0.3.0.14** (2026-11-28): the database backup runs in bounded memory. The PostgreSQL dump read each table with a
   plain query, and pdo_pgsql receives a whole result set into libpq's memory before the first row is read (outside

@@ -25,12 +25,12 @@ use Xne\XneException;
  */
 final class App
 {
-    public const VERSION = '0.3.0.14';
+    public const VERSION = '0.3.0.15';
 
     private const USAGE = [
         'defaults' => "xne defaults [--root=DIR] --reference=DIR [--dry-run]\n  An older install's settings brought to a fresh install's of the same kernel, the site's own kept: the\n  reference's ActiveExtensions the install has but does not run (added after its own), admin4l and the access\n  extensions on every administration siteaccess, AllowedDeletionDirs for a var/ link out of the install. A\n  verified backup first (settings files + database), then the kernel's autoloads, its database stage (tables of\n  the newly active extensions) and the cache clears; any failure rolls back (xne rollback works on it too).",
         'detect' => "xne detect [--root=DIR]\n  The install: root, version, install type (git, composer, files), PHP, databases (from its own settings,\n  never the password), extensions (kernel, 7x, third-party), owner, and which kernel upgrade tools it has.",
-        'plan' => "xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]\n         [--shared=skip|write] [--accept=TRAP,...] [--refresh] [--allow-downgrade]\n  What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the\n  file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and\n  the ordered steps. Changes nothing in the install.",
+        'plan' => "xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]\n         [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]\n  What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the\n  file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and\n  the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the\n  site the release does not list; --drop names one (or vendor/*) to let go.",
         'upgrade' => "xne upgrade [plan options] [--dry-run]\n  Plan, verified backup, maintenance (setting), files, the kernel's exp:upgrade or the SQL update files,\n  autoloads and cache clears, health check. Any failure after the backup rolls back files and database\n  at once. --dry-run prints the plan and changes nothing.",
         'rollback' => "xne rollback [BACKUP-ID] [--no-db] [--dry-run] [--shared=write]\n  Files and database back to a backup (default: the newest). Files the upgrade added are moved aside into\n  the backup, never deleted. Every path is checked first; a file in a folder that leads out of the install is\n  restored only when the upgrade wrote it with --shared=write (recorded in the backup since xne 0.3.0.2), or\n  with --shared=write here for an older backup.\nxne rollback --git-tag=TAG [--dry-run]\n  A git install's code back to a tag (git reset --keep); the database is not touched.",
         'backup' => "xne backup [--root=DIR] [--dry-run]\n  A verified backup now: the database plus the files the current plan would change.",
@@ -221,7 +221,7 @@ final class App
     private static function planOpt(array $opt): array
     {
         $p = [];
-        foreach (['to', 'channel', 'method', 'shared', 'accept'] as $k) {
+        foreach (['to', 'channel', 'method', 'shared', 'accept', 'drop'] as $k) {
             if (isset($opt[$k])) {
                 $p[$k] = $opt[$k];
             }
@@ -371,7 +371,7 @@ final class App
             if (!empty($d['composer'])) {
                 $c = $d['composer'];
                 $this->line('composer.json: ' . ($c['write'] ? 'follows the release' : 'unchanged') . '; new: ' . (implode(', ', $c['added']) ?: '-') . '; constraint changed: ' . count($c['changed'])
-                    . '; site extensions kept: ' . (implode(', ', array_keys($c['kept'])) ?: '-') . '; dropped: ' . (implode(', ', $c['dropped']) ?: '-'));
+                    . '; site packages kept: ' . (implode(', ', array_map(static function ($k, $v): string { return "$k $v"; }, array_keys($c['kept']), $c['kept'])) ?: '-') . '; dropped: ' . (implode(', ', $c['dropped']) ?: '-'));
             }
             foreach (array_slice($d['local_edits'], 0, 20) as $x) {
                 $this->line("  local edit: $x");

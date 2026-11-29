@@ -17,10 +17,15 @@ use Xne\Fs;
  * composer.json of such an install is the kernel's own file (name se7enxweb/exponential). The release's file is
  * taken, with the install's extension packages the release no longer requires kept, at ">=" their locked version
  * (a release that drops an extension must not uninstall one the site uses; the release's own packages may require
- * a newer one: exponential-php-floor 1.3 requires ezodf ~7.0 where the site had ~6.0); other requirements the
- * release dropped go (kernel libraries it replaced, such as zetacomponents by expcomponents). The packages to update
- * are all root requirements (require and require-dev): the release's set is resolved as a whole, a partial update
- * keeps older locked versions the release's packages no longer accept.
+ * a newer one: exponential-php-floor 1.3 requires ezodf ~7.0 where the site had ~6.0). Every other installed package
+ * the site requires and the release does not list is kept too, whatever its vendor, with the site's own constraint
+ * and at its locked version (a payment library such as stripe/stripe-php: dropping it would uninstall what the site
+ * runs on). A site requirement goes only when the release marks it as removed (its "replace", its
+ * extra.xne.removed[]), when it is a kernel library releases replaced (RETIRED_KERNEL_LIBRARIES: zetacomponents by
+ * expcomponents), when the person names it with --drop, or when it was never installed (not in composer.lock).
+ * The packages to update are the root requirements (require and require-dev) except the kept libraries: the
+ * release's set is resolved as a whole, a partial update keeps older locked versions the release's packages no
+ * longer accept.
  */
 final class ComposerMerge
 {
@@ -77,12 +82,20 @@ final class ComposerMerge
     }
 
     /**
+     * Kernel libraries a release replaced (the releases themselves are permanent and cannot say so): a site
+     * requirement matching one of these goes when the release does not list it. zetacomponents/* became
+     * se7enxweb/expcomponents-* in 6.0.x.
+     */
+    public const RETIRED_KERNEL_LIBRARIES = ['zetacomponents/*'];
+
+    /**
      * @param array<string,mixed> $install the install's composer.json
      * @param array<string,mixed> $target the release's composer.json
      * @param list<array<string,mixed>> $locked the packages of the install's composer.lock
+     * @param list<string> $drop packages the person asked to drop (--drop=a/b,c/*)
      * @return array{json: array<string,mixed>, kept: array<string,string>, dropped: list<string>, added: list<string>, changed: list<string>, update: list<string>}
      */
-    public static function merge(array $install, array $target, array $locked): array
+    public static function merge(array $install, array $target, array $locked, array $drop = []): array
     {
         $byName = [];
         foreach ($locked as $p) {
@@ -93,21 +106,35 @@ final class ComposerMerge
         $json = $target;
         $req = (array) ($target['require'] ?? []);
         $old = (array) ($install['require'] ?? []);
+        $removed = self::removedBy($target, $drop);
         $kept = [];
+        $keptLibraries = [];
         $dropped = [];
         foreach ($old as $name => $c) {
             if (isset($req[$name]) || strpos((string) $name, '/') === false) {
                 continue;
             }
+            if (self::matches((string) $name, $removed)) {
+                $dropped[] = (string) $name;
+                continue;
+            }
             $lockedPkg = $byName[strtolower((string) $name)] ?? [];
+            if ($lockedPkg === []) {
+                // required but never installed (not in composer.lock): nothing the site runs goes with it
+                $dropped[] = (string) $name;
+                continue;
+            }
             $type = (string) ($lockedPkg['type'] ?? '');
             if (in_array($type, self::EXTENSION_TYPES, true)) {
+                // an extension package: its locked version or newer (the release's own packages may need a newer one)
                 $v = ltrim((string) ($lockedPkg['version'] ?? ''), 'vV');
                 $req[$name] = preg_match('/^\d+(\.\d+)*$/', $v) ? '>=' . $v : '*';
-                $kept[$name] = $req[$name];
             } else {
-                $dropped[] = (string) $name;
+                // any other package of the site (a payment library ...): its own constraint, left at its locked version
+                $req[$name] = $c;
+                $keptLibraries[] = (string) $name;
             }
+            $kept[$name] = (string) $req[$name];
         }
         $json['require'] = $req;
         $added = [];
@@ -124,12 +151,41 @@ final class ComposerMerge
         }
         $all = [];
         foreach (array_merge(array_keys($req), array_keys((array) ($json['require-dev'] ?? []))) as $name) {
-            if (strpos((string) $name, '/') !== false) {
+            if (strpos((string) $name, '/') !== false && !in_array((string) $name, $keptLibraries, true)) {
                 $all[] = (string) $name;
             }
         }
         return ['json' => $json, 'kept' => $kept, 'dropped' => $dropped, 'added' => $added, 'changed' => $changed,
             'update' => array_values(array_unique($all))];
+    }
+
+    /**
+     * What may go: the packages the release marks as removed (its "replace", its extra.xne.removed[]), the kernel
+     * libraries releases replaced (RETIRED_KERNEL_LIBRARIES) and the person's --drop list. Names, or "vendor/*".
+     * @param array<string,mixed> $target @param list<string> $drop @return list<string>
+     */
+    public static function removedBy(array $target, array $drop = []): array
+    {
+        $r = array_keys((array) ($target['replace'] ?? []));
+        foreach ((array) ($target['extra']['xne']['removed'] ?? []) as $x) {
+            $r[] = (string) $x;
+        }
+        $r = array_merge($r, self::RETIRED_KERNEL_LIBRARIES, $drop);
+        return array_values(array_unique(array_filter(array_map(static function ($x): string {
+            return strtolower(trim((string) $x));
+        }, $r), 'strlen')));
+    }
+
+    /** True when $name is one of $patterns ("a/b", or "a/*" for a whole vendor). @param list<string> $patterns */
+    public static function matches(string $name, array $patterns): bool
+    {
+        $n = strtolower($name);
+        foreach ($patterns as $p) {
+            if ($p === $n || (substr($p, -2) === '/*' && strncmp($n, substr($p, 0, -1), strlen($p) - 1) === 0)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** composer.json as Composer writes it (4 spaces, slashes and unicode as they are), with a final newline. */

@@ -102,10 +102,11 @@ Rows and an md5 per table (or collection) of the install's database, plus one fi
 
 ```
 xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]
-         [--shared=skip|write] [--accept=TRAP,...] [--refresh] [--allow-downgrade]
+         [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]
   What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the
   file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and
-  the ordered steps. Changes nothing in the install.
+  the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the
+  site the release does not list; --drop names one (or vendor/*) to let go.
 ```
 
 | Option | Meaning |
@@ -115,6 +116,7 @@ xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method
 | `--method` | `auto` (git for git checkouts, else filepatch), `filepatch`, `git`; `composer` is refused until phase 3 |
 | `--shared` | files in folders that link out of the install (shared with another clone): `skip` leaves them, `write` writes through the link; without it the plan is blocked |
 | `--accept` | accepts blocking traps by id, after a person decided so |
+| `--drop` | lets site packages go from composer.json (names, or `vendor/*`, comma separated). Without it every installed package the site requires and the release does not list is kept: an extension package at `>=` its locked version, any other (a payment library such as `stripe/stripe-php`) with the site's own constraint at its locked version. Only what the release marks as removed (its `replace`, its `extra.xne.removed[]`), the kernel libraries releases replaced (`zetacomponents/*`) and requirements never installed go by themselves; the plan lists the kept site packages and what goes |
 | `--refresh` | fetches the source's ref list again (it is cached for `index_ttl` seconds) |
 | `--allow-downgrade` | allows a target older than the install (use `xne rollback` instead when you can) |
 

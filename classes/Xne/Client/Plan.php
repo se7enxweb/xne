@@ -33,7 +33,7 @@ final class Plan
     public $source;
 
     /**
-     * @param array<string,string> $opt to, channel, method, shared, accept (comma list), refresh
+     * @param array<string,string> $opt to, channel, method, shared, accept (comma list), drop (comma list), refresh
      */
     public static function make(Config $cfg, string $root, array $opt, ?callable $progress = null): self
     {
@@ -192,14 +192,15 @@ final class Plan
                 $mine = json_decode((string) file_get_contents($root . '/composer.json'), true);
                 $theirs = json_decode((string) file_get_contents($tree . '/composer.json'), true);
                 if (is_array($mine) && is_array($theirs)) {
-                    $m = ComposerMerge::merge($mine, $theirs, ComposerMerge::lockPackages($root . '/composer.lock'));
+                    $drop = array_values(array_filter(array_map('trim', explode(',', (string) ($opt['drop'] ?? ''))), 'strlen'));
+                    $m = ComposerMerge::merge($mine, $theirs, ComposerMerge::lockPackages($root . '/composer.lock'), $drop);
                     $write = ComposerMerge::encode($m['json']) !== (string) file_get_contents($root . '/composer.json');
                     $d['composer'] = ['write' => $write, 'json' => $m['json'], 'added' => $m['added'], 'changed' => $m['changed'],
                         'kept' => $m['kept'], 'dropped' => $m['dropped'], 'update' => $m['update']];
                     if ($m['update'] !== [] || $write) {
                         $wantLibs = true;
                         $db['libraries_reason'] = 'composer.json follows the release: ' . count($m['added']) . ' new package(s), '
-                            . count($m['changed']) . ' changed constraint(s), ' . count($m['kept']) . ' site extension(s) kept, '
+                            . count($m['changed']) . ' changed constraint(s), ' . count($m['kept']) . ' site package(s) kept, '
                             . count($m['dropped']) . ' dropped';
                     }
                 } else {

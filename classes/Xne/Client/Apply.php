@@ -182,7 +182,7 @@ final class Apply
                     @chgrp($real, $owner['gid']);
                 }
                 $res['steps'][] = 'composer.json follows the release: ' . count((array) $d['composer']['added']) . ' new package(s), '
-                    . count((array) $d['composer']['kept']) . ' site extension(s) kept';
+                    . count((array) $d['composer']['kept']) . ' site package(s) kept';
             }
 
             // libraries + database + scripts

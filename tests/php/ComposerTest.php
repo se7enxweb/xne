@@ -59,19 +59,28 @@ PHP;
 }
 
 return [
-    'merge: the release composer.json, the site extension packages it dropped kept, other dropped requirements gone' => static function (): void {
-        $install = ['name' => 'se7enxweb/exponential', 'require' => ['php' => '>=7.4', 'a/lib' => '~1.0', 'site/ext' => '^2', 'zeta/base' => '~1.9', 'same/x' => '~1']];
-        $target = ['name' => 'se7enxweb/exponential', 'require' => ['php' => '>=8.0', 'a/lib' => '~1.2', 'exp/base' => '^1.9', 'same/x' => '~1'], 'require-dev' => ['t/unit' => '^13'], 'autoload' => ['classmap' => ['kernel/']]];
+    'merge: the release composer.json, every installed site package it does not list kept, retired kernel libraries gone' => static function (): void {
+        $install = ['name' => 'se7enxweb/exponential', 'require' => ['php' => '>=7.4', 'a/lib' => '~1.0', 'site/ext' => '^2', 'zetacomponents/base' => '~1.9',
+            'same/x' => '~1', 'stripe/stripe-php' => '^14.7', 'gone/never' => '~6.0.18', 'old/replaced' => '^1', 'old/marked' => '^3']];
+        $target = ['name' => 'se7enxweb/exponential', 'require' => ['php' => '>=8.0', 'a/lib' => '~1.2', 'exp/base' => '^1.9', 'same/x' => '~1'], 'require-dev' => ['t/unit' => '^13'],
+            'replace' => ['old/replaced' => 'self.version'], 'extra' => ['xne' => ['removed' => ['old/marked']]], 'autoload' => ['classmap' => ['kernel/']]];
         $locked = [['name' => 'a/lib', 'type' => 'library'], ['name' => 'site/ext', 'type' => 'ezpublish-legacy-extension', 'version' => 'v2.1.3'],
-            ['name' => 'zeta/base', 'type' => 'library'], ['name' => 'same/x', 'type' => 'library']];
+            ['name' => 'zetacomponents/base', 'type' => 'library'], ['name' => 'same/x', 'type' => 'library'], ['name' => 'stripe/stripe-php', 'type' => 'library', 'version' => 'v14.10.1'],
+            ['name' => 'old/replaced', 'type' => 'library'], ['name' => 'old/marked', 'type' => 'library']];
         $m = ComposerMerge::merge($install, $target, $locked);
-        t_same(['php' => '>=8.0', 'a/lib' => '~1.2', 'exp/base' => '^1.9', 'same/x' => '~1', 'site/ext' => '>=2.1.3'], $m['json']['require'], 'a kept extension: its locked version or newer');
+        t_same(['php' => '>=8.0', 'a/lib' => '~1.2', 'exp/base' => '^1.9', 'same/x' => '~1', 'site/ext' => '>=2.1.3', 'stripe/stripe-php' => '^14.7'], $m['json']['require'],
+            'a kept extension: its locked version or newer; a kept third-party library: the site\'s own constraint');
         t_same(['classmap' => ['kernel/']], $m['json']['autoload'], 'everything else is the release file');
-        t_same(['site/ext' => '>=2.1.3'], $m['kept']);
-        t_same(['zeta/base'], $m['dropped']);
+        t_same(['site/ext' => '>=2.1.3', 'stripe/stripe-php' => '^14.7'], $m['kept'], 'the plan lists every kept site package');
+        t_same(['zetacomponents/base', 'gone/never', 'old/replaced', 'old/marked'], $m['dropped'], 'retired kernel library, never installed, replaced by the release, marked removed by the release');
         t_same(['exp/base'], $m['added']);
         t_same(['a/lib'], $m['changed']);
-        t_same(['a/lib', 'exp/base', 'same/x', 'site/ext', 't/unit'], $m['update'], 'every root requirement, require-dev too');
+        t_same(['a/lib', 'exp/base', 'same/x', 'site/ext', 't/unit'], $m['update'], 'every root requirement, require-dev too; a kept library stays at its locked version');
+        $m = ComposerMerge::merge($install, $target, $locked, ['stripe/stripe-php']);
+        t_true(!isset($m['json']['require']['stripe/stripe-php']) && in_array('stripe/stripe-php', $m['dropped'], true), '--drop lets one go');
+        $m = ComposerMerge::merge($install, $target, $locked, ['site/*']);
+        t_true(!isset($m['kept']['site/ext']) && in_array('site/ext', $m['dropped'], true), '--drop=vendor/* lets a whole vendor go');
+        t_true(ComposerMerge::matches('ZetaComponents/Base', ['zetacomponents/*']) && !ComposerMerge::matches('zetacomponentsx/base', ['zetacomponents/*']));
     },
     'the paths Composer owns: vendor, the composer files, install paths and the extension folders of composer.lock' => static function (): void {
         [, $root] = t_composer_world('cmpaths');
@@ -92,15 +101,20 @@ return [
         t_same(['libraries', 'database', 'scripts'], $r['database']['stages'], json_encode($r['database']));
         t_same(0, $r['files']['remove'], 'nothing of Composer is retired');
         t_true($r['files']['packages'] > 0, json_encode($r['files']));
-        t_same(['site/ext' => '>=1.0.0'], $r['composer']['kept']);
-        t_same(['lib/old'], $r['composer']['dropped']);
+        t_same(['site/ext' => '>=1.0.0', 'lib/old' => '~1.0'], $r['composer']['kept'], 'the installed library the release does not list is kept');
+        t_same([], $r['composer']['dropped']);
+        [$x, , $err, $j] = t_xne(['plan', '--root=' . $root, '--drop=lib/old', '--json'], $env);
+        t_same(0, $x, $err);
+        t_same(['lib/old'], $j['result']['composer']['dropped'], '--drop reaches the plan');
+        [$x, $out] = t_xne(['plan', '--root=' . $root], $env);
+        t_true(strpos($out, 'site packages kept: site/ext >=1.0.0, lib/old ~1.0') !== false, $out);
         [$x, $out, $err, $j] = t_xne(['upgrade', '--root=' . $root, '--json'], $env + ['XNE_COMPOSER' => $s . '/composer.phar']);
         t_same(0, $x, $out . $err);
         t_true(strpos((string) file_get_contents($root . '/vendor/argv.txt'), '--composer=' . $s . '/composer.phar') !== false, 'the libraries stage gets the Composer phar');
         t_true(is_file($root . '/extension/oldbundled/a.php'), 'the package folder the release no longer bundles is still there');
         t_true(is_link($root . '/composer.json'), 'composer.json is still the link into arc/');
         $cj = json_decode((string) file_get_contents($s . '/arc/composer.json'), true);
-        t_same(['php' => '>=7.4', 'acme/lib' => '~2.0', 'new/pkg' => '~1.0', 'site/ext' => '>=1.0.0'], $cj['require']);
+        t_same(['php' => '>=7.4', 'acme/lib' => '~2.0', 'new/pkg' => '~1.0', 'site/ext' => '>=1.0.0', 'lib/old' => '~1.0'], $cj['require']);
         $argv = (string) file_get_contents($root . '/vendor/argv.txt');
         t_true(strpos($argv, '--update=acme/lib,new/pkg,site/ext') !== false, $argv);
         t_true(is_file($root . '/extension/pkg/x.php'), 'the libraries stage ran');
