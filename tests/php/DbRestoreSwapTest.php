@@ -48,8 +48,7 @@ foreach ($engines as $engine => [$var, $impl]) {
         return $s + ['engine' => $engine, 'implementation' => $impl];
     };
     // the database emptied, then the site's tables: two with rows, one with a sequence/auto increment, a view
-    $setup = static function (array $s) use ($pg): \Xne\Db\Driver {
-        $d = \Xne\Db\Factory::driver($s);
+    $empty = static function (\Xne\Db\Driver $d) use ($pg): void {
         $pdo = $d->pdo();
         foreach ($pg ? ['v', 'm'] : [] as $k) {
             foreach ($pdo->query("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND c.relkind = '$k'")->fetchAll(\PDO::FETCH_COLUMN) as $v) {
@@ -64,6 +63,11 @@ foreach ($engines as $engine => [$var, $impl]) {
         foreach ($d->tables() as $t) {
             $pdo->exec('DROP TABLE ' . $d->quoteIdent($t) . ($pg ? ' CASCADE' : ''));
         }
+    };
+    $setup = static function (array $s) use ($pg, $empty): \Xne\Db\Driver {
+        $d = \Xne\Db\Factory::driver($s);
+        $empty($d);
+        $pdo = $d->pdo();
         if ($pg) {
             $pdo->exec('CREATE SEQUENCE node_s');
             $pdo->exec("CREATE TABLE node (id integer DEFAULT nextval('node_s') NOT NULL PRIMARY KEY, name varchar(50) NOT NULL)");
@@ -180,6 +184,9 @@ foreach ($engines as $engine => [$var, $impl]) {
                 $dir = t_scratch('swap-shadow');
                 $limited = ['user' => $user, 'password' => $pw] + $s;
                 $l = \Xne\Db\Factory::driver($limited);
+                // the site's view is its own user's: on MySQL 8 a view of another definer (root, a SYSTEM_USER) cannot be dropped by it
+                $pdo->exec('DROP VIEW node_names');
+                $l->pdo()->exec('CREATE VIEW node_names AS SELECT name FROM node');
                 $l->dump($dir . '/db.sql.gz');
                 $l->pdo()->exec("DELETE FROM setting");
                 $l->pdo()->exec('CREATE TABLE later (x int)');
@@ -197,5 +204,13 @@ foreach ($engines as $engine => [$var, $impl]) {
             }
         };
     }
+
+    // last: the database is left empty (no view of these tests for the next suite on the same database), also after
+    // a failed test above
+    $tests["$engine: the test database is left empty"] = static function () use ($settings, $empty): void {
+        $d = \Xne\Db\Factory::driver($settings());
+        $empty($d);
+        t_same([], $d->tables());
+    };
 }
 return $tests;

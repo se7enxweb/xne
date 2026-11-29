@@ -233,15 +233,27 @@ final class Mysql extends Driver
                     $pdo->exec('DROP TABLE IF EXISTS ' . $oldName($t));
                 }
             }
-            foreach ($this->listByType('VIEW') as $v) {
-                $pdo->exec('DROP VIEW ' . $this->quoteIdent($v));
-            }
-            foreach ($viewSql as $sql) {
-                $pdo->exec($sql);
-            }
             $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
         } catch (\Throwable $e) {
             throw new XneException('the mysql database was swapped in, but cleaning up after it failed: ' . $this->clean($e->getMessage()));
+        }
+        // the views of the dump in place of the live ones; a view names its tables, so one that cannot be dropped
+        // (MySQL 8: another definer with SYSTEM_USER) reads the restored tables all the same: a note, not a failure
+        foreach ($this->listByType('VIEW') as $v) {
+            try {
+                $pdo->exec('DROP VIEW ' . $this->quoteIdent($v));
+            } catch (\Throwable $e) {
+                $this->restoreNotes[] = "the view $v was kept: " . $this->clean($e->getMessage());
+            }
+        }
+        foreach ($viewSql as $sql) {
+            try {
+                $pdo->exec($sql);
+            } catch (\Throwable $e) {
+                if (stripos($e->getMessage(), 'already exists') === false) {
+                    throw new XneException('the mysql database was swapped in, but a view of the dump could not be made: ' . $this->clean($e->getMessage()));
+                }
+            }
         }
         return true;
     }
