@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Xne\Db;
 
+use Xne\XneException;
+
 /**
  * PostgreSQL (DatabaseImplementation ezpostgresql), schema of the connection's search_path (public). The dump is
  * built from the catalog: sequences with their positions, tables with columns and defaults, data, then constraints,
@@ -242,6 +244,141 @@ final class Pgsql extends Driver
         if ($pdo->inTransaction()) {
             $ok ? $pdo->commit() : $pdo->rollBack();
         }
+    }
+
+    /**
+     * The restore by swap (Driver::restore()). The dump is loaded into a fresh schema of the live database (its
+     * statements name no schema; the search path points them there, and the index definitions, which name the schema
+     * they were dumped from, are pointed there too), outside any transaction, so the site reads its old tables
+     * meanwhile without waiting on a lock. Then one short transaction drops the live views, moves every live table
+     * and sequence into an old schema and every fresh relation into the live schema (ALTER ... SET SCHEMA changes no
+     * data; a table's indexes, constraints and owned sequences move with it), and the old schema is dropped after it.
+     * Without the privilege to create a schema the restore runs in place, in one transaction, as before.
+     */
+    protected function swapRestore(string $file): bool
+    {
+        $pdo = $this->pdo();
+        $id = self::restoreId();
+        $live = (string) $pdo->query('SELECT current_schema()')->fetchColumn();
+        if ($live === '') {
+            $this->restoreNotes[] = 'no current schema';
+            return false;
+        }
+        $liveQ = (string) $pdo->query('SELECT quote_ident(current_schema())')->fetchColumn();
+        $path = (string) $pdo->query('SHOW search_path')->fetchColumn();
+        $fresh = 'xne_restore_' . $id;
+        $old = 'xne_old_' . $id;
+        try {
+            $pdo->exec('CREATE SCHEMA ' . $this->quoteIdent($fresh));
+        } catch (\PDOException $e) {
+            $this->restoreNotes[] = 'no fresh schema (' . $this->clean($e->getMessage()) . '): restored in place';
+            return false;
+        }
+        $dropFresh = function () use ($pdo, $fresh, $path): void {
+            try {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $pdo->exec('SET search_path TO ' . $path);
+                $pdo->exec('DROP SCHEMA IF EXISTS ' . $this->quoteIdent($fresh) . ' CASCADE');
+            } catch (\Throwable $e) {
+                $this->restoreNotes[] = "the schema $fresh could not be removed: " . $this->clean($e->getMessage());
+            }
+        };
+
+        // 1. the dump into the fresh schema; the live tables are not touched
+        $tables = [];
+        try {
+            $pdo->exec('SET search_path TO ' . $this->quoteIdent($fresh));
+            $info = self::dumpContents($file, function (string $sql) use ($pdo, $liveQ, $fresh, &$tables): void {
+                if (preg_match('/^CREATE TABLE "((?:[^"]|"")+)"/', $sql, $m)) {
+                    $tables[] = str_replace('""', '"', $m[1]);
+                }
+                $pdo->exec(self::intoSchema($sql, $liveQ, $this->quoteIdent($fresh)));
+            });
+            foreach ($tables as $t) {
+                $n = (int) $pdo->query('SELECT COUNT(*) FROM ' . $this->quoteIdent($fresh) . '.' . $this->quoteIdent($t))->fetchColumn();
+                if ($n !== ($info['tables'][$t] ?? 0)) {
+                    throw new XneException("the fresh table $t has $n rows, " . ($info['tables'][$t] ?? 0) . ' expected');
+                }
+            }
+            $pdo->exec('SET search_path TO ' . $path);
+        } catch (\Throwable $e) {
+            $dropFresh();
+            throw new XneException('the restore of the postgresql database failed while loading the dump; the live tables are unchanged: ' . $this->clean($e->getMessage()));
+        }
+
+        // 2. one short transaction: the live relations out, the fresh ones in
+        $rels = function (string $schema, string $kinds) use ($pdo): array {
+            $st = $pdo->prepare("SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = ? AND c.relkind IN ($kinds)
+                AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.classid = 'pg_class'::regclass AND d.deptype IN ('a', 'i'))
+                ORDER BY c.relname");
+            $st->execute([$schema]);
+            return array_map('strval', $st->fetchAll(\PDO::FETCH_COLUMN));
+        };
+        try {
+            $pdo->beginTransaction();
+            $pdo->exec("SET LOCAL lock_timeout = '60s'");
+            $pdo->exec('CREATE SCHEMA ' . $this->quoteIdent($old));
+            foreach ($rels($live, "'v','m'") as $v) {
+                $pdo->exec('DROP ' . ($this->relkind($live, $v) === 'm' ? 'MATERIALIZED VIEW' : 'VIEW') . ' IF EXISTS ' . $this->quoteIdent($live) . '.' . $this->quoteIdent($v) . ' CASCADE');
+            }
+            // tables first (their owned sequences move with them), then the sequences of no table
+            foreach ($rels($live, "'r','p'") as $t) {
+                $pdo->exec('ALTER TABLE ' . $this->quoteIdent($live) . '.' . $this->quoteIdent($t) . ' SET SCHEMA ' . $this->quoteIdent($old));
+            }
+            foreach ($rels($live, "'S'") as $s) {
+                $pdo->exec('ALTER SEQUENCE ' . $this->quoteIdent($live) . '.' . $this->quoteIdent($s) . ' SET SCHEMA ' . $this->quoteIdent($old));
+            }
+            foreach ($rels($fresh, "'r','p'") as $t) {
+                $pdo->exec('ALTER TABLE ' . $this->quoteIdent($fresh) . '.' . $this->quoteIdent($t) . ' SET SCHEMA ' . $this->quoteIdent($live));
+            }
+            foreach ($rels($fresh, "'S'") as $s) {
+                $pdo->exec('ALTER SEQUENCE ' . $this->quoteIdent($fresh) . '.' . $this->quoteIdent($s) . ' SET SCHEMA ' . $this->quoteIdent($live));
+            }
+            foreach ($rels($fresh, "'v'") as $v) {
+                $pdo->exec('ALTER VIEW ' . $this->quoteIdent($fresh) . '.' . $this->quoteIdent($v) . ' SET SCHEMA ' . $this->quoteIdent($live));
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $dropFresh();
+            try {
+                $pdo->exec('DROP SCHEMA IF EXISTS ' . $this->quoteIdent($old) . ' CASCADE');
+            } catch (\Throwable $e2) {
+            }
+            throw new XneException('the restore of the postgresql database failed at the swap; the live tables are unchanged: ' . $this->clean($e->getMessage()));
+        }
+
+        // 3. the old tables and the empty fresh schema go
+        try {
+            $pdo->exec('DROP SCHEMA ' . $this->quoteIdent($old) . ' CASCADE');
+            $pdo->exec('DROP SCHEMA ' . $this->quoteIdent($fresh) . ' CASCADE');
+        } catch (\Throwable $e) {
+            throw new XneException('the postgresql database was swapped in, but cleaning up after it failed: ' . $this->clean($e->getMessage()));
+        }
+        return true;
+    }
+
+    /** The kind of a relation of $schema (r, p, v, m, S ...). */
+    private function relkind(string $schema, string $name): string
+    {
+        $st = $this->pdo()->prepare('SELECT c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ? AND c.relname = ?');
+        $st->execute([$schema, $name]);
+        return (string) $st->fetchColumn();
+    }
+
+    /**
+     * A statement of the dump for the fresh schema: the index definitions (pg_get_indexdef()) name the schema of the
+     * table they were dumped from ("CREATE INDEX x ON public.t USING ..."), which becomes the fresh schema; every other
+     * statement names no schema and lands there through the search path.
+     */
+    public static function intoSchema(string $sql, string $fromQ, string $toQ): string
+    {
+        if (!preg_match('/^CREATE (?:UNIQUE )?INDEX /', $sql)) {
+            return $sql;
+        }
+        return (string) preg_replace('/ ON (ONLY )?' . preg_quote($fromQ, '/') . '\./', ' ON $1' . str_replace(['\\', '$'], ['\\\\', '\\$'], $toQ) . '.', $sql, 1);
     }
 
     protected function beforeRestore(): void

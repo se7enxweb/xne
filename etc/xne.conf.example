@@ -44,6 +44,10 @@ finish=ezcache
 cache_tags=ini,template,content
 # Database steps: auto (the kernel's exp:upgrade when the target has it, else the SQL update files) | kernel | sql | none
 db_upgrade=auto
+# How a rollback restores the database: swap (loaded into fresh tables beside the live ones, then swapped in at once,
+# so the site keeps its old data while it loads; MySQL/MariaDB and PostgreSQL, else in place) | inplace (every table
+# dropped, then loaded: the site has no tables meanwhile). doc/rollback-guide.md, "The database".
+db_restore=swap
 # The kernel's libraries stage (Composer) when the target's composer.lock differs: auto | skip
 libraries=auto
 # Pages that must answer 200-399 after an upgrade (comma list); empty = no URL check.

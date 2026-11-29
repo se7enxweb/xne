@@ -301,7 +301,7 @@ final class Apply
                 $bk->setState($b, 'rolled-back', ['rollback' => $rb]);
                 $res['rolled_back'] = true;
                 $res['rollback'] = $rb;
-                $res['steps'][] = 'automatic rollback done: ' . $rb['restored'] . ' file(s) restored, ' . count($rb['moved_aside']) . ' moved aside' . ($rb['database'] ? ', database restored' : '');
+                $res['steps'][] = 'automatic rollback done: ' . $rb['restored'] . ' file(s) restored, ' . count($rb['moved_aside']) . ' moved aside' . ($rb['database'] ? ', database restored (' . ($rb['database_method'] ?? 'in-place') . ')' : '');
             } catch (\Throwable $rbe) {
                 $res['rolled_back'] = false;
                 $res['rollback_error'] = $rbe->getMessage();

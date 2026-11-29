@@ -56,7 +56,8 @@ jobs:
 
   stream:
     # the database backup in bounded memory: a 300 MB table dumped, verified and restored, each step in a child PHP
-    # with memory_limit=128M whose peak RSS must stay under 256 MB (DbStreamTest), on PostgreSQL and MySQL servers
+    # with memory_limit=128M whose peak RSS must stay under 256 MB (DbStreamTest), on PostgreSQL and MySQL servers;
+    # and the restore by swap: fresh tables loaded beside the live ones and swapped in (DbRestoreSwapTest)
     name: stream (ubuntu-24.04, PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -92,7 +93,7 @@ jobs:
           coverage: none
           ini-values: date.timezone=UTC
       - name: Database backup in bounded memory
-        run: php tests/run.php DbStreamTest
+        run: php tests/run.php "DbStreamTest|DbRestoreSwapTest"
 
   windows-real:
     name: real release (${{ matrix.os }}, PHP ${{ matrix.php }})

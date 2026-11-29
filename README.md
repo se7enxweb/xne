@@ -251,10 +251,14 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.22** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.22 -> 0.3.0.23. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.23** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.23 -> 0.3.0.24. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
 
+- **0.3.0.23** (2026-11-29): a rollback restores a MySQL/MariaDB or PostgreSQL database into fresh tables beside the
+  live ones (a fresh database or prefixed tables, a fresh schema) and swaps them in at once, so the site keeps its old
+  data while a long restore loads instead of answering 500; a load that fails leaves the live tables untouched.
+  `db_restore=inplace` keeps the old way; the result names the way (`database_method`). doc/rollback-guide.md.
 - **0.3.0.22** (2026-11-29): a link moves by rename on the same file system again, so a Windows junction (an
   extension's settings folder) moves into and out of a backup; 0.3.0.18 made every link anew, which Windows refuses
   for a junction without a special right. Only across file systems is a link made anew where it pointed.

@@ -304,8 +304,100 @@ abstract class Driver
         }
     }
 
-    /** Puts the database back to the dump: every table dropped first (also the ones made after the dump). */
+    /** @var bool restore() loads into fresh tables and swaps them in, where the engine can (setSwapRestore()) */
+    protected $swapRestore = true;
+
+    /** @var string how the last restore() put the database back: swap | in-place */
+    protected $restoreMethod = 'in-place';
+
+    /** @var list<string> why the last restore() did not swap, when it could not */
+    protected $restoreNotes = [];
+
+    /** swap (the default) or in place (xne.conf db_restore=inplace). */
+    public function setSwapRestore(bool $swap): void
+    {
+        $this->swapRestore = $swap;
+    }
+
+    /** How the last restore() put the database back: swap | in-place. */
+    public function restoreMethod(): string
+    {
+        return $this->restoreMethod;
+    }
+
+    /** @return list<string> why the last restore() did not swap */
+    public function restoreNotes(): array
+    {
+        return $this->restoreNotes;
+    }
+
+    /**
+     * Puts the database back to the dump, every table of the database replaced (also the ones made after the dump).
+     *
+     * Since 0.3.0.23 the dump is loaded into fresh tables beside the live ones first (a fresh database or schema, see
+     * swapRestore()), checked, and then swapped in with one short statement or transaction: the site keeps reading its
+     * old tables while a large dump loads, where the restore in place dropped every table first and the site answered
+     * 500 until the last row was in (or, on PostgreSQL, waited on the locks of one long transaction). A load that
+     * fails leaves the live tables as they were. An engine or a server that cannot swap restores in place as before.
+     */
     public function restore(string $file): void
+    {
+        $this->restoreMethod = 'in-place';
+        $this->restoreNotes = [];
+        if ($this->swapRestore) {
+            try {
+                if ($this->swapRestore($file)) {
+                    $this->restoreMethod = 'swap';
+                    return;
+                }
+            } catch (XneException $e) {
+                throw $e;
+            } catch (\Throwable $e) {
+                throw new XneException('the restore of the ' . $this->engine() . ' database failed: ' . $this->clean($e->getMessage()));
+            }
+        }
+        $this->restoreInPlace($file);
+    }
+
+    /**
+     * Loads the dump into fresh tables and swaps them in at once. Returns false, having changed nothing, when this
+     * engine or this server cannot (no privilege for a fresh database or schema ...; the reason in restoreNotes()):
+     * the restore then runs in place. Throws when the load or the swap failed; the live tables are left as they were.
+     */
+    protected function swapRestore(string $file): bool
+    {
+        return false;
+    }
+
+    /**
+     * The statements of a dump and the rows it holds per table (its "-- xne-rows" lines), read once.
+     * @return array{tables: array<string,int>, statements: int}
+     */
+    protected static function dumpContents(string $file, ?callable $onStmt = null): array
+    {
+        $rows = [];
+        $n = 0;
+        self::readFramed($file, static function (string $sql) use (&$n, $onStmt): void {
+            $n++;
+            if ($onStmt !== null) {
+                $onStmt($sql);
+            }
+        }, static function (string $line) use (&$rows): void {
+            if (preg_match('/^-- xne-rows (\d+) (.+)$/', $line, $m)) {
+                $rows[$m[2]] = ($rows[$m[2]] ?? 0) + (int) $m[1];
+            }
+        });
+        return ['tables' => $rows, 'statements' => $n];
+    }
+
+    /** A short random id for the names of the fresh and the old tables of one restore. */
+    protected static function restoreId(): string
+    {
+        return bin2hex(random_bytes(3));
+    }
+
+    /** The restore in place: every table dropped, then the dump loaded (PostgreSQL in one transaction). */
+    protected function restoreInPlace(string $file): void
     {
         $pdo = $this->pdo();
         $this->beforeRestore();

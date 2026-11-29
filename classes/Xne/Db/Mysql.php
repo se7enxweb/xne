@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Xne\Db;
 
+use Xne\XneException;
+
 /** MySQL and MariaDB (DatabaseImplementation ezmysqli / ezmysql). */
 final class Mysql extends Driver
 {
@@ -97,6 +99,177 @@ final class Mysql extends Driver
             $emit((string) preg_replace('/\sDEFINER=\S+\s/', ' ', $ddl));
         }
         $emit('SET FOREIGN_KEY_CHECKS=1');
+    }
+
+    /**
+     * The restore by swap (Driver::restore()). The dump is loaded into a fresh database beside the live one when the
+     * install's user may create one, else into fresh tables of the live database under a prefix (a hosting panel's
+     * user may only use its own database); then one RENAME TABLE statement, which MySQL runs atomically, moves every
+     * live table out and every fresh table in. The old tables are dropped after it, the views made again from the
+     * dump. Foreign keys (none in the kernel's schema) keep their names per database, so a dump with them is only
+     * loaded into a fresh database; without that privilege it is restored in place.
+     */
+    protected function swapRestore(string $file): bool
+    {
+        $pdo = $this->pdo();
+        $live = (string) ($this->s['database'] ?? '');
+        if ($live === '') {
+            $this->restoreNotes[] = 'no database name';
+            return false;
+        }
+        $id = self::restoreId();
+        $info = self::dumpContents($file, static function (string $sql) use (&$tables, &$foreignKeys, &$views): void {
+            if (preg_match('/^CREATE TABLE `((?:[^`]|``)+)`/', $sql, $m)) {
+                $tables[] = str_replace('``', '`', $m[1]);
+                if (stripos($sql, 'FOREIGN KEY') !== false) {
+                    $foreignKeys = true;
+                }
+            } elseif (self::isViewStatement($sql)) {
+                $views = true;
+            }
+        });
+        $tables = (array) ($tables ?? []);
+
+        // a fresh database beside the live one, with the live one's character set
+        $fresh = self::freshDatabaseName($live, $id);
+        $cs = $pdo->query('SELECT DEFAULT_CHARACTER_SET_NAME, DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ' . $pdo->quote($live))->fetch(\PDO::FETCH_NUM);
+        $inDatabase = true;
+        try {
+            $pdo->exec('CREATE DATABASE ' . $this->quoteIdent($fresh) . ($cs ? ' CHARACTER SET ' . $cs[0] . ' COLLATE ' . $cs[1] : ''));
+        } catch (\PDOException $e) {
+            $inDatabase = false;
+            $this->restoreNotes[] = 'no fresh database (' . $this->clean($e->getMessage()) . '): fresh tables in the live database';
+        }
+        if (!$inDatabase) {
+            if (!empty($foreignKeys)) {
+                $this->restoreNotes[] = 'the dump has foreign keys, whose names a second set of tables in one database cannot take: restored in place';
+                return false;
+            }
+            foreach ($tables as $t) {
+                if (strlen(self::shadowName($t, $id)) > 64) {
+                    $this->restoreNotes[] = "the table name $t is too long for a prefix: restored in place";
+                    return false;
+                }
+            }
+        }
+        $freshName = function (string $t) use ($inDatabase, $fresh, $id): string {
+            return $inDatabase ? $this->quoteIdent($fresh) . '.' . $this->quoteIdent($t) : $this->quoteIdent(self::shadowName($t, $id));
+        };
+        $oldName = function (string $t) use ($inDatabase, $fresh, $id): string {
+            $old = 'xno_' . $id . '_' . substr(md5($t), 0, 24);
+            return $inDatabase ? $this->quoteIdent($fresh) . '.' . $this->quoteIdent($old) : $this->quoteIdent($old);
+        };
+        $cleanFresh = function () use ($pdo, $inDatabase, $fresh, $tables, $freshName): void {
+            try {
+                $pdo->exec('USE ' . $this->quoteIdent((string) $this->s['database']));
+                if ($inDatabase) {
+                    $pdo->exec('DROP DATABASE IF EXISTS ' . $this->quoteIdent($fresh));
+                } else {
+                    $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+                    foreach ($tables as $t) {
+                        $pdo->exec('DROP TABLE IF EXISTS ' . $freshName($t));
+                    }
+                }
+            } catch (\Throwable $e) {
+                $this->restoreNotes[] = 'the fresh tables could not be removed: ' . $this->clean($e->getMessage());
+            }
+        };
+
+        // 1. the dump into the fresh tables; the live ones are not touched
+        $viewSql = [];
+        try {
+            if ($inDatabase) {
+                $pdo->exec('USE ' . $this->quoteIdent($fresh));
+            }
+            self::readFramed($file, function (string $sql) use ($pdo, $inDatabase, $id, &$viewSql): void {
+                if (self::isViewStatement($sql)) {
+                    $viewSql[] = $sql;
+                    return;
+                }
+                $pdo->exec($inDatabase ? $sql : self::prefixStatement($sql, $id));
+            });
+            $pdo->exec('USE ' . $this->quoteIdent($live));
+            foreach ($tables as $t) {
+                $n = (int) $pdo->query('SELECT COUNT(*) FROM ' . $freshName($t))->fetchColumn();
+                if ($n !== ($info['tables'][$t] ?? 0)) {
+                    throw new XneException("the fresh table $t has $n rows, " . ($info['tables'][$t] ?? 0) . ' expected');
+                }
+            }
+        } catch (\Throwable $e) {
+            $cleanFresh();
+            throw new XneException('the restore of the mysql database failed while loading the dump; the live tables are unchanged: ' . $this->clean($e->getMessage()));
+        }
+
+        // 2. one RENAME TABLE: every live table out, every fresh table in
+        $liveTables = $this->tables();
+        if (!$inDatabase) {
+            // the fresh tables are in the live database too: they are not moved out
+            $shadows = array_map(static function (string $t) use ($id): string {
+                return self::shadowName($t, $id);
+            }, $tables);
+            $liveTables = array_values(array_diff($liveTables, $shadows));
+        }
+        $pairs = [];
+        foreach ($liveTables as $t) {
+            $pairs[] = $this->quoteIdent($live) . '.' . $this->quoteIdent($t) . ' TO ' . $oldName($t);
+        }
+        foreach ($tables as $t) {
+            $pairs[] = $freshName($t) . ' TO ' . $this->quoteIdent($live) . '.' . $this->quoteIdent($t);
+        }
+        try {
+            $pdo->exec('RENAME TABLE ' . implode(', ', $pairs));
+        } catch (\Throwable $e) {
+            $cleanFresh();
+            throw new XneException('the restore of the mysql database failed at the swap; the live tables are unchanged: ' . $this->clean($e->getMessage()));
+        }
+
+        // 3. the old tables go, the views are made again from the dump
+        try {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+            if ($inDatabase) {
+                $pdo->exec('DROP DATABASE IF EXISTS ' . $this->quoteIdent($fresh));
+            } else {
+                foreach ($liveTables as $t) {
+                    $pdo->exec('DROP TABLE IF EXISTS ' . $oldName($t));
+                }
+            }
+            foreach ($this->listByType('VIEW') as $v) {
+                $pdo->exec('DROP VIEW ' . $this->quoteIdent($v));
+            }
+            foreach ($viewSql as $sql) {
+                $pdo->exec($sql);
+            }
+            $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+        } catch (\Throwable $e) {
+            throw new XneException('the mysql database was swapped in, but cleaning up after it failed: ' . $this->clean($e->getMessage()));
+        }
+        return true;
+    }
+
+    /** A view's DDL of the dump (SHOW CREATE VIEW: "CREATE ALGORITHM=... SQL SECURITY ... VIEW `v` AS ..."). */
+    public static function isViewStatement(string $sql): bool
+    {
+        return strncasecmp($sql, 'CREATE TABLE', 12) !== 0 && preg_match('/^CREATE\s(?:[^`(]*\s)?VIEW\s+`/i', $sql) === 1;
+    }
+
+    /** The fresh database of a restore: the live name (cut to fit 64) and "_xne_<id>". */
+    public static function freshDatabaseName(string $live, string $id): string
+    {
+        return substr($live, 0, 64 - 5 - strlen($id)) . '_xne_' . $id;
+    }
+
+    /** The fresh table of a restore in the live database. */
+    public static function shadowName(string $table, string $id): string
+    {
+        return 'xnr_' . $id . '_' . $table;
+    }
+
+    /** A statement of the dump on the fresh tables in the live database: CREATE TABLE and INSERT INTO renamed. */
+    public static function prefixStatement(string $sql, string $id): string
+    {
+        return (string) preg_replace_callback('/^(CREATE TABLE |INSERT INTO )`((?:[^`]|``)+)`/', static function (array $m) use ($id): string {
+            return $m[1] . '`' . str_replace('`', '``', self::shadowName(str_replace('``', '`', $m[2]), $id)) . '`';
+        }, $sql, 1);
     }
 
     /** MySQL has no transactional DDL: the restore drops and recreates every table with foreign keys off. */

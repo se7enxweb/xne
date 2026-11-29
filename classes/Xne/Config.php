@@ -33,6 +33,8 @@ final class Config
         'run_as' => 'auto',
         'finish' => 'ezcache',
         'db_upgrade' => 'auto',
+        // how a rollback puts the database back: swap (into fresh tables beside the live ones, then swapped in at once, so the site keeps its old data while it loads; MySQL/MariaDB and PostgreSQL) | inplace (drop, then load: the site has no tables while it loads)
+        'db_restore' => 'swap',
         'libraries' => 'auto',
         // why the libraries stage is skipped (--skip-stage=libraries --reason=...): the kernel records it with the skip
         'skip_reason' => '',
@@ -58,7 +60,7 @@ final class Config
     /** INI key in [NetworkSettings] => config key */
     private const INI_KEYS = [
         'Channel' => 'channel', 'Method' => 'method', 'Maintenance' => 'maintenance', 'MaintenanceUntil' => 'maintenance_until',
-        'BackupKeep' => 'backup_keep', 'Finish' => 'finish', 'DatabaseUpgrade' => 'db_upgrade', 'Libraries' => 'libraries',
+        'BackupKeep' => 'backup_keep', 'Finish' => 'finish', 'DatabaseUpgrade' => 'db_upgrade', 'DatabaseRestore' => 'db_restore', 'Libraries' => 'libraries',
         'HealthURL' => 'health_url', 'Sources' => 'sources', 'RunAs' => 'run_as', 'PHP' => 'php', 'Composer' => 'composer', 'CacheTags' => 'cache_tags', 'NetworkURL' => 'network_url', 'ReportLevel' => 'report_level', 'Notify' => 'notify',
     ];
 

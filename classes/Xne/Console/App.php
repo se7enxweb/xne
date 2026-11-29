@@ -25,7 +25,7 @@ use Xne\XneException;
  */
 final class App
 {
-    public const VERSION = '0.3.0.22';
+    public const VERSION = '0.3.0.23';
 
     private const USAGE = [
         'defaults' => "xne defaults [--root=DIR] --reference=DIR [--dry-run]\n  An older install's settings brought to a fresh install's of the same kernel, the site's own kept: the\n  reference's ActiveExtensions the install has but does not run (added after its own), admin4l and the access\n  extensions on every administration siteaccess, AllowedDeletionDirs for a var/ link out of the install. A\n  verified backup first (settings files + database), then the kernel's autoloads, its database stage (tables of\n  the newly active extensions) and the cache clears; any failure rolls back (xne rollback works on it too).",
@@ -499,7 +499,7 @@ final class App
             $bk->setState($b, 'rolled-back', ['rollback' => $r]);
             flock($lock, LOCK_UN);
         }
-        return $this->finish('rollback', 0, $r, $dry ? "PASS: dry run, nothing changed (backup {$b['id']})" : "PASS: rolled back to backup {$b['id']} ({$r['restored']} file(s) restored, " . count($r['moved_aside']) . ' moved aside' . ($r['database'] ? ', database restored' : '') . ')');
+        return $this->finish('rollback', 0, $r, $dry ? "PASS: dry run, nothing changed (backup {$b['id']})" : "PASS: rolled back to backup {$b['id']} ({$r['restored']} file(s) restored, " . count($r['moved_aside']) . ' moved aside' . ($r['database'] ? ', database restored (' . ($r['database_method'] ?? 'in-place') . ')' : '') . ')');
     }
 
     private function cmdBackup(Config $cfg, string $root, array $pos, array $opt): int

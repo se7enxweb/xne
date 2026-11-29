@@ -18,7 +18,8 @@ use Xne\XneException;
  *   2. the archived files are written back (atomically, each checked against its recorded md5)
  *   3. library folders (vendor/, Composer extensions): files added since the backup are moved aside
  *   4. a git install is reset to the commit it was on (git reset --keep, refused over local changes)
- *   5. the database is restored from the dump (PostgreSQL in one transaction; SQLite through the backup API)
+ *   5. the database is restored from the dump: into fresh tables, swapped in at once (MySQL/MariaDB, PostgreSQL;
+ *      db_restore=inplace, or without the privilege for it: dropped and loaded in place), SQLite through the backup API
  *   6. the extension autoloads and the caches are cleared with the restored code
  */
 final class Rollback
@@ -263,8 +264,14 @@ final class Rollback
         if ($withDb && !empty($b['db'])) {
             $settings = Factory::settings($this->root)[0];
             $drv = Factory::driver($settings);
+            $drv->setSwapRestore(strtolower($this->cfg->get('db_restore')) !== 'inplace');
             $this->say('rollback: restoring the ' . $drv->engine() . ' database');
             $drv->restore($dir . '/' . $b['db']['file']);
+            $done['database_method'] = $drv->restoreMethod();
+            if ($drv->restoreNotes()) {
+                $done['database_notes'] = $drv->restoreNotes();
+            }
+            $this->say('rollback: database restored (' . $drv->restoreMethod() . ')');
             $after = $drv->counts();
             foreach ((array) $b['db']['tables'] as $t => $c) {
                 if (($after[$t] ?? -1) !== (int) $c) {
