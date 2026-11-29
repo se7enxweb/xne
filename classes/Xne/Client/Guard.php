@@ -64,6 +64,13 @@ final class Guard
     private static function guardedMoveEntry(string $src, string $dst): bool
     {
         if (is_link($src)) {
+            // on the same file system a rename moves the link itself (a Windows junction too, which symlink() could
+            // not make again without the right); only across file systems is the link made anew where it pointed
+            $l = @lstat($src);
+            $d = @stat(dirname($dst));
+            if (is_array($l) && is_array($d) && $l['dev'] === $d['dev'] && @rename($src, $dst)) {
+                return true;
+            }
             $target = readlink($src);
             if ($target === false || !Fs::symlink($target, $dst)) {
                 return false;

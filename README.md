@@ -251,9 +251,13 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.21** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.21 -> 0.3.0.22. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.22** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.22 -> 0.3.0.23. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
+
+- **0.3.0.22** (2026-11-29): a link moves by rename on the same file system again, so a Windows junction (an
+  extension's settings folder) moves into and out of a backup; 0.3.0.18 made every link anew, which Windows refuses
+  for a junction without a special right. Only across file systems is a link made anew where it pointed.
 
 - **0.3.0.21** (2026-11-29): the file moves of 0.3.0.18 work on Windows: PHP there has no `lchown()`, so every
   upgrade and rollback that moved a file into or out of a backup stopped ("Call to undefined function lchown()"),
