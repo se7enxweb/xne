@@ -118,9 +118,10 @@ $lock = json_decode(file_get_contents('composer.lock'), true);
 $lock['packages'][] = ['name' => 'acme/dep_ext', 'version' => '1.0.0', 'type' => 'ezpublish-legacy-extension'];
 $lock['packages'][] = ['name' => 'acme/named', 'version' => '1.0.0', 'type' => 'exponential-legacy-extension', 'extra' => ['installer-name' => 'named_ext']];
 $lock['packages'][] = ['name' => 'acme/legacy-named', 'version' => '1.0.0', 'type' => 'ezpublish-legacy-extension', 'extra' => ['ezpublish-legacy-extension-name' => 'legacy_named']];
+$lock['packages'][] = ['name' => 'acme/exp-typed', 'version' => '1.0.0', 'type' => 'exponential-extension', 'extra' => ['exponential-extension-name' => 'exp_typed', 'ezpublish-legacy-extension-name' => 'exp_typed']];
 file_put_contents('composer.lock', json_encode($lock));
 file_put_contents('vendor/installed.txt', file_get_contents('composer.lock'));
-foreach (['extension/dep_ext/classes/dep.php', 'extension/dep_ext/settings/dep.ini', 'extension/named_ext/a/b/c.php', 'extension/legacy_named/ezinfo.php'] as $f) {
+foreach (['extension/dep_ext/classes/dep.php', 'extension/dep_ext/settings/dep.ini', 'extension/named_ext/a/b/c.php', 'extension/legacy_named/ezinfo.php', 'extension/exp_typed/ezinfo.php'] as $f) {
     @mkdir(dirname($f), 0755, true);
     file_put_contents($f, "<?php // installed by composer as a dependency\n");
 }
@@ -140,8 +141,26 @@ PHP;
         t_same(0, $x2, $err2);
         t_same($tree, t_tree($root), 'files, vendor/ and extensions back exactly');
         t_same($db, t_db($root), 'database back exactly');
-        t_true(!is_dir($root . '/extension/dep_ext') && !is_dir($root . '/extension/named_ext') && !is_dir($root . '/extension/legacy_named'),
-            'the added extension folders are gone (named as the legacy installer names them)');
+        t_true(!is_dir($root . '/extension/dep_ext') && !is_dir($root . '/extension/named_ext') && !is_dir($root . '/extension/legacy_named')
+            && !is_dir($root . '/extension/exp_typed'), 'the added extension folders are gone (named as the legacy installer names them)');
         t_true(is_file($root . '/extension/handmade/handmade.php'), 'an extension of the install stays');
+    },
+    'the extension folders of a composer.lock: every type the legacy installer places, named as it names them' => static function (): void {
+        // exponential-extension is the type extensions move to (installer 2.2.6 on); ezwt 6.0.19 and syndication 1.3.21
+        // carry it. Unknown to xne, the 6.0.14 -> main rollback on Windows CI left extension/syndication behind
+        // (2026-12-02) and lost extension/ezwt (2026-12-03): neither folder was in the backup.
+        $lock = ['packages' => [
+            ['name' => 'se7enxweb/ezwt', 'type' => 'exponential-extension', 'extra' => ['exponential-extension-name' => 'ezwt', 'ezpublish-legacy-extension-name' => 'ezwt']],
+            ['name' => 'acme/both', 'type' => 'exponential-extension', 'extra' => ['exponential-extension-name' => 'first', 'ezpublish-legacy-extension-name' => 'second', 'installer-name' => 'third']],
+            ['name' => 'acme/plain-exp', 'type' => 'exponential-extension'],
+            ['name' => 'acme/old', 'type' => 'ezpublish-legacy-extension', 'extra' => ['ezpublish-legacy-extension-name' => 'old_name']],
+            ['name' => 'acme/inst', 'type' => 'exponential-legacy-extension', 'extra' => ['installer-name' => 'inst_name']],
+            ['name' => 'acme/lib', 'type' => 'library', 'extra' => ['exponential-extension-name' => 'not_an_extension']],
+            ['name' => 'acme/bad', 'type' => 'exponential-extension', 'extra' => ['exponential-extension-name' => '../escape']],
+        ], 'packages-dev' => [['name' => 'acme/dev', 'type' => 'exponential-extension']]];
+        t_same(['extension/ezwt', 'extension/first', 'extension/plain-exp', 'extension/old_name', 'extension/inst_name', 'extension/dev'],
+            \Xne\Client\Plan::lockExtensionDirs((string) json_encode($lock)));
+        t_same('ezwt', \Xne\Method\ComposerMerge::extensionFolder($lock['packages'][0]));
+        t_same(null, \Xne\Method\ComposerMerge::extensionFolder($lock['packages'][5]));
     },
 ];

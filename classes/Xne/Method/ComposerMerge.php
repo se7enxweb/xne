@@ -29,8 +29,15 @@ use Xne\Fs;
  */
 final class ComposerMerge
 {
-    /** Package types the legacy installer places into extension/<name> */
-    public const EXTENSION_TYPES = ['ezpublish-legacy-extension', 'exponential-legacy-extension', 'ezpublish-legacy-extension-installer'];
+    /**
+     * Package types the legacy installer places into extension/<name>. exponential-extension is the type extensions
+     * move to (se7enxweb/exponential-legacy-installer 2.2.6 on): ezwt 6.0.19 and syndication 1.3.21 carry it, and an
+     * xne that did not know it left their folders out of the backup and out of the rollback.
+     */
+    public const EXTENSION_TYPES = ['exponential-extension', 'ezpublish-legacy-extension', 'exponential-legacy-extension', 'ezpublish-legacy-extension-installer'];
+
+    /** The extra keys that name the extension folder, in the installer's order of precedence. */
+    public const EXTENSION_NAME_KEYS = ['exponential-extension-name', 'ezpublish-legacy-extension-name', 'installer-name'];
 
     public static function managed(string $root): bool
     {
@@ -204,14 +211,27 @@ final class ComposerMerge
         return array_values(array_filter(array_merge((array) ($j['packages'] ?? []), (array) ($j['packages-dev'] ?? [])), 'is_array'));
     }
 
-    /** The extension folder the legacy installer gives a package, or null when it is no extension package. */
+    /**
+     * The extension folder the legacy installer gives a package (extra.exponential-extension-name, else
+     * extra.ezpublish-legacy-extension-name, else extra.installer-name, else the package name after the vendor), or
+     * null when it is no extension package.
+     */
     public static function extensionFolder(array $p): ?string
     {
         if (!in_array((string) ($p['type'] ?? ''), self::EXTENSION_TYPES, true)) {
             return null;
         }
         $name = (string) ($p['name'] ?? '');
-        $dir = (string) ($p['extra']['ezpublish-legacy-extension-name'] ?? $p['extra']['installer-name'] ?? substr((string) strrchr('/' . $name, '/'), 1));
+        $dir = '';
+        foreach (self::EXTENSION_NAME_KEYS as $k) {
+            if (isset($p['extra'][$k]) && is_string($p['extra'][$k]) && $p['extra'][$k] !== '') {
+                $dir = $p['extra'][$k];
+                break;
+            }
+        }
+        if ($dir === '') {
+            $dir = substr((string) strrchr('/' . $name, '/'), 1);
+        }
         return $dir !== '' && Fs::safeRel($dir) && strpos($dir, '/') === false ? $dir : null;
     }
 

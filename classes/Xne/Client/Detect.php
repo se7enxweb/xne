@@ -201,17 +201,17 @@ final class Detect
         }
         // composer.lock names packages that installed.json does not know yet: the lock was refreshed without an
         // install (installs whose extensions are live checkouts, or copied into place). The folder is the one the
-        // legacy installer uses: extra.ezpublish-legacy-extension-name, else the package name after the vendor.
+        // legacy installer uses (ComposerMerge::extensionFolder()).
         $lock = $root . '/composer.lock';
         if (is_file($lock)) {
             $j = json_decode((string) file_get_contents($lock), true);
             foreach (array_merge((array) ($j['packages'] ?? []), (array) ($j['packages-dev'] ?? [])) as $p) {
-                if (!is_array($p) || ($p['type'] ?? '') !== 'ezpublish-legacy-extension') {
+                $dir = is_array($p) ? \Xne\Method\ComposerMerge::extensionFolder($p) : null;
+                if ($dir === null) {
                     continue;
                 }
                 $name = (string) ($p['name'] ?? '');
-                $dir = (string) ($p['extra']['ezpublish-legacy-extension-name'] ?? substr((string) strrchr('/' . $name, '/'), 1));
-                if ($dir !== '' && !isset($composer[$dir])) {
+                if (!isset($composer[$dir])) {
                     $composer[$dir] = ['name' => $name, 'version' => (string) ($p['version'] ?? '')];
                 }
             }
