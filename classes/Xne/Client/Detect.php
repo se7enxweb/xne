@@ -20,22 +20,9 @@ final class Detect
     /** Finds the install root at $start or above it (lib/version.php + kernel/ + settings/). */
     public static function findRoot(string $start): string
     {
-        $d = realpath($start);
-        if ($d === false) {
-            throw XneException::usage("no such folder: $start");
-        }
-        while (true) {
-            if (is_file($d . '/lib/version.php') && is_dir($d . '/kernel') && is_dir($d . '/settings')) {
-                return $d;
-            }
-            $p = dirname($d);
-            if ($p === $d) {
-                throw XneException::usage("no Exponential install at or above $start (looked for lib/version.php, kernel/, settings/)");
-            }
-            $d = $p;
-        }
+        // an Exponential or legacy root, or a hybrid 5.x project (its root, also when $start is its ezpublish_legacy/)
+        return Product::findRoots($start)['root'];
     }
-
 
     /**
      * The install root of a hosted domain on this server (Plesk layout): <vhosts>/<account>/doc/<domain> (the 7x
@@ -65,12 +52,18 @@ final class Detect
     public static function run(string $root, bool $withDb = true): array
     {
         $r = ['root' => $root];
+        $product = Product::detect($root);
+        $tree = $root;
+        if ($product['project_root'] !== null) {
+            // a hybrid 5.x project: everything below is read from its legacy tree
+            $root = $product['legacy_root'];
+        }
         $r['version'] = Version::fromTree($root);
         if ($r['version'] === null) {
             throw XneException::usage("$root has no readable lib/version.php");
         }
         $r['line'] = Version::line($r['version']);
-        $r['install_type'] = self::installType($root, $r);
+        $r['install_type'] = self::installType($tree, $r);
         $r['git'] = $r['install_type'] === 'git' ? self::git($root) : null;
         $r['php'] = ['cli' => PHP_VERSION, 'binary' => PHP_BINARY];
         $r['owner'] = self::owner($root);
@@ -103,6 +96,8 @@ final class Detect
             }
             $r['databases'][] = $d;
         }
+        $sv = $r['databases'][0]['site_version'] ?? null;
+        $r['product'] = is_string($sv) && $sv !== '' ? Product::detect($tree, $sv) : $product;
         $r['extensions'] = self::extensions($root, $mf ?? []);
         $site = Ini::load(array_merge([$root . '/settings/site.ini'], Ini::candidates($root . '/settings/override', 'site.ini')));
         $r['siteaccesses'] = array_values(array_map('strval', (array) $site->get('SiteAccessSettings', 'AvailableSiteAccessList', [])));

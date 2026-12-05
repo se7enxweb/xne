@@ -103,18 +103,22 @@ Rows and an md5 per table (or collection) of the install's database, plus one fi
 ```
 xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]
          [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]
-         [--skip-stage=libraries --reason=TEXT]
+         [--skip-stage=libraries --reason=TEXT] [--into=DIR] [--schema-version=X.Y.Z]
   What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the
   file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and
   the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the
   site the release does not list; --drop names one (or vendor/*) to let go. --skip-stage=libraries
   never runs Composer and has the kernel record the skip with the reason, so its later stages run.
+  An eZ Publish 3.10, 4.x or 5.x install is migrated (method migrate): a new tree, the historical
+  database chain, a swap; a 5.x hybrid project goes to a new folder named by --into.
 ```
 
 | Option | Meaning |
 |---|---|
 | `--channel` | `stable` (newest stable release of the same major), `beta` (alpha, beta and rc too), `main` (the nightly branch: a warning, a forced backup), `security` (newest stable release of the install's own x.y line) |
 | `--to` | a tag (`v6.0.15` or `6.0.15`), a branch (`main`) or a 40-hex commit; overrides the channel |
+| `--into` | a migration of a 5.x hybrid project only: the folder (not existing yet) of the new standalone install; the project is never written ([legacy-guide.md](legacy-guide.md)) |
+| `--schema-version` | a migration only: the database's schema version when its `ezsite_data` row is missing or wrong (for example `4.6.0`); check it first ([legacy-guide.md](legacy-guide.md)) |
 | `--method` | `auto` (git for git checkouts, else filepatch), `filepatch`, `git`; `composer` is refused until phase 3 |
 | `--shared` | files in folders that link out of the install (shared with another clone): `skip` leaves them, `write` writes through the link; without it the plan is blocked |
 | `--accept` | accepts blocking traps by id, after a person decided so |

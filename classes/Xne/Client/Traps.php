@@ -17,6 +17,7 @@ final class Traps
     public const IDS = [
         'public-lib-copy', 'composer-files-entry', 'shared-extension-folder', 'litespeed-htaccess-php', 'clear-id-one-at-a-time',
         'valkey-view-cache', 'installation-hash', 'kernel-overrides', 'live-manifest', 'database-implementation', 'several-databases', 'unsupported-database',
+        'filepatch-on-git',
     ];
 
     /**
@@ -127,7 +128,7 @@ final class Traps
                     return $x[1] . ' (' . $x[2] . ')';
                 }, array_slice($m, 0, 8));
                 $add('kernel-overrides', $allowed ? 'block' : 'warn', count($m) . ' kernel class override(s) in var/autoload/ezp_override.php' . ($allowed ? ', and EZP_AUTOLOAD_ALLOW_KERNEL_OVERRIDE is on' : '') . ': ' . implode(', ', $list),
-                    'check each copy against the target kernel (an old copy breaks the upgraded site); the generator maps copies from every extension folder, active or not; --accept=kernel-overrides when they are current');
+                    'check each copy against the target kernel (an old copy breaks the upgraded site); the generator maps copies from every extension folder, active or not; exclude stale ones in .autoloadignore (the upgrade rebuilds the map with -o; Keep[] it when the release ships one); --accept=kernel-overrides when they are current');
             }
         }
 

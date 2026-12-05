@@ -25,12 +25,12 @@ use Xne\XneException;
  */
 final class App
 {
-    public const VERSION = '0.3.0.24';
+    public const VERSION = '0.3.0.29';
 
     private const USAGE = [
         'defaults' => "xne defaults [--root=DIR] --reference=DIR [--dry-run]\n  An older install's settings brought to a fresh install's of the same kernel, the site's own kept: the\n  reference's ActiveExtensions the install has but does not run (added after its own), admin4l and the access\n  extensions on every administration siteaccess, AllowedDeletionDirs for a var/ link out of the install. A\n  verified backup first (settings files + database), then the kernel's autoloads, its database stage (tables of\n  the newly active extensions) and the cache clears; any failure rolls back (xne rollback works on it too).",
         'detect' => "xne detect [--root=DIR]\n  The install: root, version, install type (git, composer, files), PHP, databases (from its own settings,\n  never the password), extensions (kernel, 7x, third-party), owner, and which kernel upgrade tools it has.",
-        'plan' => "xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]\n         [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]\n         [--skip-stage=libraries --reason=TEXT]\n  What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the\n  file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and\n  the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the\n  site the release does not list; --drop names one (or vendor/*) to let go. --skip-stage=libraries\n  never runs Composer and has the kernel record the skip with the reason, so its later stages run.",
+        'plan' => "xne plan [--root=DIR] [--channel=stable|beta|main|security] [--to=REF] [--method=auto|filepatch|git]\n         [--shared=skip|write] [--accept=TRAP,...] [--drop=PKG,...] [--refresh] [--allow-downgrade]\n         [--skip-stage=libraries --reason=TEXT] [--into=DIR] [--schema-version=X.Y.Z]\n  What an upgrade would do: the source used (gitlab, github, packagist, in that order), the target, the\n  file diff (add, update, retire, local edits kept aside), the libraries and database steps, the traps and\n  the ordered steps. Changes nothing in the install. composer.json keeps every installed package of the\n  site the release does not list; --drop names one (or vendor/*) to let go. --skip-stage=libraries\n  never runs Composer and has the kernel record the skip with the reason, so its later stages run.\n  An eZ Publish 3.10, 4.x or 5.x install is migrated (method migrate): a new tree, the historical\n  database chain, a swap; a 5.x hybrid project goes to a new folder named by --into.",
         'upgrade' => "xne upgrade [plan options] [--dry-run]\n  Plan, verified backup, maintenance (setting), files, the kernel's exp:upgrade or the SQL update files,\n  autoloads and cache clears, health check. Any failure after the backup rolls back files and database\n  at once. --dry-run prints the plan and changes nothing.",
         'rollback' => "xne rollback [BACKUP-ID] [--no-db] [--dry-run] [--shared=write]\n  Files and database back to a backup (default: the newest). Files the upgrade added are moved aside into\n  the backup, never deleted. Every path is checked first; a file in a folder that leads out of the install is\n  restored only when the upgrade wrote it with --shared=write (recorded in the backup since xne 0.3.0.2), or\n  with --shared=write here for an older backup.\nxne rollback --git-tag=TAG [--dry-run]\n  A git install's code back to a tag (git reset --keep); the database is not touched.",
         'backup' => "xne backup [--root=DIR] [--dry-run]\n  A verified backup now: the database plus the files the current plan would change.",
@@ -249,7 +249,7 @@ final class App
     private static function planOpt(array $opt): array
     {
         $p = [];
-        foreach (['to', 'channel', 'method', 'shared', 'accept', 'drop'] as $k) {
+        foreach (['to', 'channel', 'method', 'shared', 'accept', 'drop', 'into', 'schema-version'] as $k) {
             if (isset($opt[$k])) {
                 $p[$k] = $opt[$k];
             }
@@ -391,6 +391,10 @@ final class App
             $this->line('up to date: ' . $d['install']['version'] . ' on the ' . $d['channel'] . ' channel');
             return;
         }
+        if (($d['method'] ?? '') === 'migrate') {
+            $this->printMigratePlan($d);
+            return;
+        }
         $t = $d['target'];
         $this->line("upgrade {$d['install']['version']} -> {$t['version']} ({$t['kind']} {$t['ref']}, " . substr((string) $t['sha'], 0, 12) . ", from {$t['source']}), method {$d['method']}" . (isset($d['base']) ? ", base {$d['base']}" : ''));
         if (isset($d['files'])) {
@@ -435,6 +439,53 @@ final class App
         }
     }
 
+    /** @param array<string,mixed> $d */
+    private function printMigratePlan(array $d): void
+    {
+        $pr = $d['product'];
+        $t = $d['target'];
+        $this->line("product: {$pr['name']} ({$pr['id']}), declared {$pr['declared']}, line {$pr['line']}" . ($pr['schema_line'] ? ", database {$d['database']['site_version']}" : ''));
+        foreach ($pr['evidence'] as $e) {
+            $this->line("  evidence: $e");
+        }
+        $this->line("migrate -> {$t['version']} ({$t['kind']} {$t['ref']}, " . substr((string) $t['sha'], 0, 12) . ", from {$t['source']}); {$d['layout']}" . ($d['into'] !== $d['root'] ? ": {$d['into']}" : ''));
+        $db = $d['database'];
+        if (isset($db['schema'])) {
+            $this->line("database: {$db['engine']}, schema {$db['schema']}, " . count(array_filter($db['chain'], static function ($s) {
+                return $s['phase'] === 'A';
+            })) . ' update file(s) to 6.0.0, then exp:upgrade');
+        }
+        foreach ($d['extensions'] as $e) {
+            $this->line('extension ' . $e['name'] . ': ' . $e['action'] . ($e['package'] ? ' (' . $e['package'] . ')' : '') . (!empty($e['replaced_by']) ? ' -> ' . $e['replaced_by'] : '') . (!$e['active'] ? ' [inactive]' : ''));
+        }
+        foreach ($d['settings'] as $o) {
+            if ($o['op'] === 'rename') {
+                $this->line("settings: rename {$o['from']} -> {$o['to']}");
+            } elseif ($o['op'] === 'set') {
+                $this->line("settings: {$o['file']} [{$o['section']}] {$o['key']}=" . (!empty($o['secret']) ? '(new random value)' : (!empty($o['hidden']) ? '(from ' . ($o['from'] ?? 'the project') . ', not shown)' : $o['value'])));
+            } elseif ($o['op'] === 'array') {
+                $this->line("settings: {$o['file']} [{$o['section']}] {$o['key']}[] = " . implode(', ', $o['values']));
+            }
+        }
+        $ph = $d['php'];
+        $this->line('php: ' . ($ph['binary'] ?? 'none') . ': ' . $ph['reason']);
+        foreach ((array) ($d['php_jump']['guidance'] ?? []) as $g) {
+            $this->line("  php: $g");
+        }
+        foreach ($d['traps'] as $tr) {
+            $this->line('trap ' . $tr['level'] . ' ' . $tr['id'] . ': ' . $tr['message']);
+        }
+        foreach ($d['warnings'] as $w) {
+            $this->line('warning: ' . $w);
+        }
+        foreach ($d['steps'] as $i => $s) {
+            $this->line(sprintf('step %2d: %s', $i + 1, $s));
+        }
+        foreach ($d['blocked'] as $b) {
+            $this->line('BLOCKED: ' . $b);
+        }
+    }
+
     private function cmdUpgrade(Config $cfg, string $root, array $pos, array $opt): int
     {
         $po = self::planOpt($opt);
@@ -445,6 +496,9 @@ final class App
             unset($d['diff']);
             $ok = $d['up_to_date'] || !$d['blocked'];
             return $this->finish('upgrade', $ok ? 0 : 3, ['dry_run' => true, 'plan' => $d], $ok ? 'PASS: dry run, nothing changed' : 'REFUSED: the plan is blocked');
+        }
+        if (($p->data['method'] ?? '') === 'migrate') {
+            return $this->finishMigrate($cfg, (new \Xne\Client\Migrate($cfg, $this->progress()))->run($p));
         }
         $r = (new Apply($cfg, $root, $this->progress()))->run($p, $po);
         if (!$this->json) {
@@ -462,6 +516,27 @@ final class App
             return $this->finish('upgrade', 0, $r, "PASS: upgraded {$r['from']} -> {$r['to']} (backup {$r['backup']['id']})");
         }
         $msg = 'FAIL: ' . ($r['error'] ?? 'upgrade failed') . '; ' . (!empty($r['rolled_back']) ? 'rolled back to backup ' . $r['backup']['id'] : 'ROLLBACK FAILED: ' . ($r['rollback_error'] ?? '?') . ' - run xne rollback ' . ($r['backup']['id'] ?? ''));
+        return $this->finish('upgrade', 1, $r, $msg);
+    }
+
+    /** @param array<string,mixed> $r */
+    private function finishMigrate(Config $cfg, array $r): int
+    {
+        if (!$this->json) {
+            foreach ($r['steps'] as $s) {
+                $this->line('done: ' . $s);
+            }
+            foreach ((array) ($r['warnings'] ?? []) as $w) {
+                $this->line('warning: ' . $w);
+            }
+            if (!empty($r['next'])) {
+                $this->line('next: ' . $r['next']);
+            }
+        }
+        if ($r['ok']) {
+            return $this->finish('upgrade', 0, $r, "PASS: migrated {$r['product']} {$r['from']} -> {$r['to']} (backup {$r['backup']['id']}; old tree {$r['old_tree']})");
+        }
+        $msg = 'FAIL: ' . ($r['error'] ?? 'migration failed') . '; ' . (!empty($r['rolled_back']) ? 'rolled back to backup ' . $r['backup']['id'] : 'ROLLBACK FAILED: ' . ($r['rollback_error'] ?? '?') . ' - run xne rollback ' . ($r['backup']['id'] ?? ''));
         return $this->finish('upgrade', 1, $r, $msg);
     }
 
@@ -494,6 +569,15 @@ final class App
             $b = $list[0];
         }
         $lock = $dry ? null : Apply::lock($cfg, $root);
+        if (!empty($b['migrate'])) {
+            // a migration: the database from the dump, the old tree back by rename (doc/legacy-upgrades.md)
+            $r = (new \Xne\Client\Migrate($cfg, $this->progress()))->rollback($b, !isset($opt['no-db']), $dry);
+            if (!$dry) {
+                $bk->setState($b, 'rolled-back', ['rollback' => $r]);
+                flock($lock, LOCK_UN);
+            }
+            return $this->finish('rollback', 0, $r, $dry ? "PASS: dry run, nothing changed (backup {$b['id']}): " . implode('; ', $r['would']) : "PASS: rolled back the migration of backup {$b['id']}: " . $r['files'] . ($r['database'] ? '; database restored' : '') . '; ' . $r['verified']);
+        }
         $r = (new Rollback($cfg, $root, $this->progress()))->run($b, !isset($opt['no-db']), $dry, ($opt['shared'] ?? '') === 'write');
         if (!$dry) {
             $bk->setState($b, 'rolled-back', ['rollback' => $r]);

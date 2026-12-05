@@ -2,7 +2,9 @@
 # with, and 8.5; a Linux runner has a second PHP for the kernel's tools, a Windows runner only one), and on Windows the real-release
 # integration: Exponential v6.0.13 and v6.0.14 from GitHub, composer install, an SQLite install, then plan, dry run,
 # upgrade and an exact rollback through xne of 6.0.13 -> 6.0.14 and of 6.0.14 -> main, on the Windows runner; and the
-# database backup in bounded memory on PostgreSQL and MySQL servers (stream).
+# database backup in bounded memory on PostgreSQL and MySQL servers (stream); and the upgrades to 6.0.15 / main from
+# Exponential 6.0.x and the migrations from eZ Publish 4.x, Community Project builds, 5.x legacy-only and a 5.x hybrid on
+# MariaDB and PostgreSQL, each checked and rolled back exactly (legacy).
 name: ci
 
 on:
@@ -133,3 +135,69 @@ jobs:
           Get-ChildItem -Path "$env:XNE_IT_DIR\installs" -Recurse -Include *.log -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -match '\\var\\log\\' } |
             ForEach-Object { "=== $($_.FullName)"; Get-Content $_.FullName -Tail 60 }
+
+  legacy:
+    # doc/legacy-upgrades.md: every source product upgraded to main through xne on real release trees, with the
+    # checks (version, content counts, carried files, settings, an edit and publish through the kernel) and an
+    # exact rollback (tests/integration/LegacyTest.php, one case per job)
+    name: legacy (${{ matrix.case }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - 'exponential mysql: 6.0.0'
+          - 'exponential postgresql: 6.0.0'
+          - 'exponential mysql: 6.0.7'
+          - 'exponential postgresql: 6.0.14'
+          - 'legacy mysql: eZ Publish 4.4.0'
+          - 'legacy postgresql: eZ Publish 4.4.0'
+          - 'legacy mysql: Community Project 2012.9'
+          - 'legacy mysql: Community Project 2014.11'
+          - 'legacy postgresql: Community Project 2014.11'
+          - 'legacy mysql: a 5.4 hybrid'
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: xne
+          POSTGRES_PASSWORD: xne-ci
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U xne" --health-interval 5s --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: xne-ci
+        ports: ['3306:3306']
+        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      XNE_IT_DIR: ${{ github.workspace }}/../xne-it
+      XNE_IT_RUN: ci
+      XNE_IT_MYSQL: '{"server":"127.0.0.1","port":"3306","user":"root","password":"xne-ci"}'
+      XNE_IT_PGSQL: '{"server":"127.0.0.1","port":"5432","user":"xne","password":"xne-ci"}'
+      XNE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      COMPOSER_NO_INTERACTION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, pdo_pgsql, pdo_sqlite, zlib, openssl, curl, mbstring, intl, gd, xsl, zip, fileinfo, exif, sockets, bcmath
+          coverage: none
+          tools: composer
+          ini-values: date.timezone=UTC, memory_limit=2G
+      - name: composer.phar and PHP for the fixture and the kernel's tools
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/composer.phar" https://getcomposer.org/download/latest-stable/composer.phar
+          echo "XNE_IT_COMPOSER=$RUNNER_TEMP/composer.phar" >> "$GITHUB_ENV"
+          echo "XNE_COMPOSER=$RUNNER_TEMP/composer.phar" >> "$GITHUB_ENV"
+          echo "XNE_IT_PHP=$(command -v php)" >> "$GITHUB_ENV"
+      - name: Upgrade or migrate, check, roll back
+        run: 'php tests/run.php "LegacyTest: ${{ matrix.case }}"'
+      - name: Kernel logs of the test installs (on failure)
+        if: failure()
+        run: |
+          find "$XNE_IT_DIR/installs" -path '*/var/log/*.log' -o -path '*/var/*/log/*.log' 2>/dev/null | while read -r f; do echo "=== $f"; tail -n 80 "$f"; done
+          find "$XNE_IT_DIR/state" -name journal.json 2>/dev/null | while read -r f; do echo "=== $f"; cat "$f"; done

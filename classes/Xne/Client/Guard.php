@@ -176,6 +176,107 @@ final class Guard
         self::removeTree($real);
     }
 
+    /** The marker of a stage folder (a new tree xne builds next to an install before a migration swaps it in). */
+    public const STAGE_MARKER = '.xne-stage';
+
+    /**
+     * The swap of a migration: the install folder $root becomes $old (".xne-old-<id>" next to it, kept whole: it is the
+     * files backup), and the stage folder (marked, next to it) becomes $root. Both renames stay on one file system,
+     * so each is atomic; when the second fails, the first is undone at once.
+     */
+    public static function guardedSwapIn(string $root, string $stage, string $old): void
+    {
+        self::checkSibling($root, $stage, '.xne-stage-');
+        self::checkSibling($root, $old, '.xne-old-');
+        if (!is_file($stage . '/' . self::STAGE_MARKER)) {
+            throw new XneException("refused to swap in $stage: no xne stage marker");
+        }
+        if (file_exists($old) || is_link($old)) {
+            throw new XneException("refused to swap: $old exists");
+        }
+        if (is_link($root)) {
+            throw new XneException("refused to swap: $root is a link; migrate the folder it leads to");
+        }
+        if (!@rename($root, $old)) {
+            throw new XneException("cannot move $root aside to $old");
+        }
+        if (!@rename($stage, $root)) {
+            @rename($old, $root);
+            throw new XneException("cannot move the new tree $stage to $root (the install is back in place)");
+        }
+    }
+
+    /**
+     * The rollback of a swap: the migrated tree at $root goes to $failed (".xne-failed-<id>", kept for a look), the old
+     * tree $old comes back to $root.
+     */
+    public static function guardedSwapBack(string $root, string $old, string $failed): void
+    {
+        self::checkSibling($root, $old, '.xne-old-');
+        self::checkSibling($root, $failed, '.xne-failed-');
+        if (!is_dir($old) || is_link($old)) {
+            throw new XneException("refused to swap back: the old tree $old is not there");
+        }
+        if (file_exists($failed) || is_link($failed)) {
+            throw new XneException("refused to swap back: $failed exists");
+        }
+        if (file_exists($root) && !@rename($root, $failed)) {
+            throw new XneException("cannot move the migrated tree $root aside to $failed");
+        }
+        if (!@rename($old, $root)) {
+            throw new XneException("cannot move the old tree $old back to $root");
+        }
+    }
+
+    /** A stage that was never swapped in (a failure before the swap) is kept as ".xne-failed-<id>" next to it. */
+    public static function guardedParkStage(string $stage, string $failed): void
+    {
+        if (!is_file($stage . '/' . self::STAGE_MARKER) || strpos(basename($stage), '.xne-stage-') === false) {
+            throw new XneException("refused to park $stage: not an xne stage");
+        }
+        if (dirname($stage) !== dirname($failed) || strpos(basename($failed), '.xne-failed-') === false || file_exists($failed)) {
+            throw new XneException("refused to park $stage as $failed");
+        }
+        if (!@rename($stage, $failed)) {
+            throw new XneException("cannot park the stage $stage as $failed");
+        }
+    }
+
+    /**
+     * A new install's folder (a hybrid's --into) from its stage: $stage (marked) becomes $into, which must not exist.
+     */
+    public static function guardedPlaceStage(string $stage, string $into): void
+    {
+        if (!is_file($stage . '/' . self::STAGE_MARKER) || strpos(basename($stage), '.xne-stage-') === false || dirname($stage) !== dirname($into)) {
+            throw new XneException("refused to place $stage as $into");
+        }
+        if (file_exists($into) || is_link($into)) {
+            throw new XneException("refused to place the new install: $into exists");
+        }
+        if (!@rename($stage, $into)) {
+            throw new XneException("cannot move the new tree $stage to $into");
+        }
+    }
+
+    /** The placed install $into (a hybrid's) goes to $failed on rollback. */
+    public static function guardedUnplace(string $into, string $failed): void
+    {
+        self::checkSibling($into, $failed, '.xne-failed-');
+        if (!is_file($into . '/' . self::STAGE_MARKER)) {
+            throw new XneException("refused to move $into: it was not made by xne");
+        }
+        if (file_exists($failed) || !@rename($into, $failed)) {
+            throw new XneException("cannot move $into aside to $failed");
+        }
+    }
+
+    private static function checkSibling(string $root, string $other, string $prefix): void
+    {
+        if (dirname($root) !== dirname($other) || strpos(basename($other), basename($root) . $prefix) !== 0) {
+            throw new XneException("refused: $other is not an xne folder ($prefix) next to $root");
+        }
+    }
+
     private static function removeTree(string $dir): void
     {
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);

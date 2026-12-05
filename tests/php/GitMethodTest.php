@@ -124,7 +124,7 @@ return [
         t_same("?? kernel/new.php", trim($git->git(['status', '--porcelain', '--', 'kernel/new.php'])['out']), 'untracked again');
     },
     'upgrade: a site\'s own file the move leaves alone (missing or changed) is no health failure' => static function (): void {
-        // digg.one (2026-11-29): a trimmed design/admin3 and a site's own .autoloadignore, both skip-worktree and both
+        // a hosted install (2026-11-29): a trimmed design/admin3 and a site's own .autoloadignore, both skip-worktree and both
         // the same in the old and the new release, failed the health check ("65 kernel file(s) differ from
         // share/filelist.md5") and the upgrade rolled back
         [$s, $root, $env, $sha] = t_gm_world('gmownall');

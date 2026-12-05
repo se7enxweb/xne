@@ -635,12 +635,25 @@ final class Kernel
         return $done;
     }
 
-    /** The extension autoloads (ezpgenerateautoloads.php -e): kernel autoloads ship with the release itself. */
+    /**
+     * The extension autoloads (ezpgenerateautoloads.php -e): kernel autoloads ship with the release itself. When the
+     * install has a kernel override map (var/autoload/ezp_override.php), it is rebuilt too (-o): -e never writes it,
+     * so the map of the old kernel stayed, and with EZP_AUTOLOAD_ALLOW_KERNEL_OVERRIDE on, extension copies of kernel
+     * classes taken against the old release kept replacing the new release's classes (share.exponential.earth,
+     * 2026-12-03: eZPolicyLimitation without $prefetchedValueRows, eZContentCacheManager without
+     * clearObjectViewCacheArray()). -o maps only classes the kernel now in place declares, with .autoloadignore applied.
+     */
     public function autoloads(): void
     {
         $r = $this->run('bin/php/ezpgenerateautoloads.php', ['-e'], false);
         if ($r['exit'] !== 0) {
             throw new XneException('ezpgenerateautoloads.php -e failed: ' . self::tail($r));
+        }
+        if (is_file($this->root . '/var/autoload/ezp_override.php')) {
+            $r = $this->run('bin/php/ezpgenerateautoloads.php', ['-o'], false);
+            if ($r['exit'] !== 0) {
+                throw new XneException('ezpgenerateautoloads.php -o failed: ' . self::tail($r));
+            }
         }
     }
 

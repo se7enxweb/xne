@@ -6,6 +6,16 @@ use Xne\Db\Factory;
 use Xne\Db\Sqlite;
 
 return [
+    'MySQL/MariaDB: xne lifts the per-statement time limit of its own session, only where the server knows the variable' => static function (): void {
+        t_same(['SET SESSION max_statement_time=0'], \Xne\Db\Mysql::unlimitedSessionStatements('10.11.6-MariaDB-log'));
+        t_same(['SET SESSION max_statement_time=0'], \Xne\Db\Mysql::unlimitedSessionStatements('5.5.5-10.6.18-MariaDB'));
+        t_same(['SET SESSION max_statement_time=0'], \Xne\Db\Mysql::unlimitedSessionStatements('11.4.2-MariaDB'));
+        t_same([], \Xne\Db\Mysql::unlimitedSessionStatements('10.0.38-MariaDB'));
+        t_same(['SET SESSION max_execution_time=0'], \Xne\Db\Mysql::unlimitedSessionStatements('8.0.36'));
+        t_same(['SET SESSION max_execution_time=0'], \Xne\Db\Mysql::unlimitedSessionStatements('5.7.44-log'));
+        t_same([], \Xne\Db\Mysql::unlimitedSessionStatements('5.6.51'));
+        t_same([], \Xne\Db\Mysql::unlimitedSessionStatements(''));
+    },
     'the SQL splitter keeps quotes, comments and dollar quoting intact' => static function (): void {
         $sql = "-- head; comment\nCREATE TABLE a (x text default 'a;b');\n/* block; */INSERT INTO a VALUES ('it''s; fine');\nDO \$\$ BEGIN PERFORM 1; END \$\$;\nSELECT \"x;y\" FROM a";
         $st = Driver::splitSql($sql);

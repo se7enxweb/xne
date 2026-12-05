@@ -24,6 +24,18 @@ TESTS=(
     "RealTest: stable channel"
     "MongoTest"
     "OracleTest"
+    "LegacyTest: exponential seeds"
+    "LegacyTest: exponential mysql: 6.0.0"
+    "LegacyTest: exponential postgresql: 6.0.0"
+    "LegacyTest: exponential mysql: 6.0.7"
+    "LegacyTest: exponential postgresql: 6.0.14"
+    "LegacyTest: legacy seeds"
+    "LegacyTest: legacy mysql: eZ Publish 4.4.0"
+    "LegacyTest: legacy postgresql: eZ Publish 4.4.0"
+    "LegacyTest: legacy mysql: Community Project 2012.9"
+    "LegacyTest: legacy mysql: Community Project 2014.11"
+    "LegacyTest: legacy postgresql: Community Project 2014.11"
+    "LegacyTest: legacy mysql: a 5.4 hybrid"
 )
 pass=0; fail=0; failed=""
 for t in "${TESTS[@]}"; do

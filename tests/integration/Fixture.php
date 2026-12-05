@@ -43,7 +43,7 @@ final class Fixture
         ];
     }
 
-    private static function sh(array $argv, ?string $cwd = null, int $timeout = 3600, array $env = []): string
+    public static function sh(array $argv, ?string $cwd = null, int $timeout = 3600, array $env = []): string
     {
         $r = \Xne\Proc::run($argv, $cwd, $env + ['COMPOSER_ALLOW_SUPERUSER' => '1', 'GIT_TERMINAL_PROMPT' => '0'], $timeout);
         if ($r['exit'] !== 0) {
@@ -52,7 +52,7 @@ final class Fixture
         return $r['out'];
     }
 
-    private static function cfg(): \Xne\Config
+    public static function cfg(): \Xne\Config
     {
         putenv('XNE_CACHE_DIR=' . self::dir() . '/cache');
         putenv('XNE_STATE_DIR=' . self::dir() . '/state/seed');
@@ -64,7 +64,7 @@ final class Fixture
 
 
     /** composer.phar itself (a wrapper script cannot be run with a chosen PHP): XNE_IT_COMPOSER, Plesk's, or PATH. */
-    private static function composer(): string
+    public static function composer(): string
     {
         foreach ([(string) getenv('XNE_IT_COMPOSER'), '/usr/local/psa/var/modules/composer/composer.phar', '/usr/local/bin/composer.phar'] as $c) {
             if ($c !== '' && is_file($c)) {
@@ -77,7 +77,7 @@ final class Fixture
      * A copy of the tree $src at $dst in pure PHP (no "cp", so it runs on Windows too): files with their mode, links
      * as links where the system allows them; $noClobber keeps every file that exists at $dst already.
      */
-    private static function copyTree(string $src, string $dst, bool $noClobber = false): void
+    public static function copyTree(string $src, string $dst, bool $noClobber = false): void
     {
         \Xne\Fs::mkdir($dst);
         $files = \Xne\Fs::walk($src, static function (string $rel, bool $isDir) use ($dst): bool {
@@ -158,7 +158,7 @@ final class Fixture
         return $seed;
     }
 
-    private static function secret(string $name): string
+    public static function secret(string $name): string
     {
         $f = self::dir() . '/secrets/' . $name;
         if (!is_file($f)) {
@@ -168,7 +168,7 @@ final class Fixture
         return trim((string) file_get_contents($f));
     }
 
-    private static function dbName(string $name): string
+    public static function dbName(string $name): string
     {
         $db = 'xne_test_' . self::run() . '_' . preg_replace('/\W/', '_', $name);
         if (strncmp($db, 'xne_test_', 9) !== 0 || strlen($db) > 60) {
@@ -177,21 +177,63 @@ final class Fixture
         return $db;
     }
 
-    private static function mysqlAdmin(): \PDO
+    /**
+     * The test database servers: XNE_IT_MYSQL / XNE_IT_PGSQL (JSON: server, port, user, password; CI service
+     * containers), else the node's local instances (MariaDB with Plesk's admin, PostgreSQL over its socket as root).
+     * @return array{server: string, port: string, user: string, password: string}|null
+     */
+    public static function server(string $engine): ?array
     {
+        $j = getenv($engine === 'mysql' ? 'XNE_IT_MYSQL' : 'XNE_IT_PGSQL');
+        $d = is_string($j) && $j !== '' ? json_decode($j, true) : null;
+        return is_array($d) ? ['server' => (string) ($d['server'] ?? '127.0.0.1'), 'port' => (string) ($d['port'] ?? ''), 'user' => (string) ($d['user'] ?? ''), 'password' => (string) ($d['password'] ?? '')] : null;
+    }
+
+    /** The PostgreSQL connection of the test databases: [server, port, user, password]. @return array{0: string, 1: string, 2: string, 3: string} */
+    public static function pgConn(): array
+    {
+        $s = self::server('postgresql');
+        return $s !== null ? [$s['server'], $s['port'] ?: '5432', $s['user'], $s['password']] : ['/var/run/postgresql', '5432', 'root', ''];
+    }
+
+    /** Runs $sql as the PostgreSQL administrator, in $db (default: the server's maintenance database). */
+    public static function pgAdminIn(string $db, string $sql): void
+    {
+        $s = self::server('postgresql');
+        if ($s !== null) {
+            $pdo = new \PDO('pgsql:host=' . $s['server'] . ';port=' . ($s['port'] ?: '5432') . ';dbname=' . $db, $s['user'], $s['password']);
+            $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            $pdo->exec($sql);
+            return;
+        }
+        self::sh(['runuser', '-u', 'postgres', '--', 'psql', '-p', '5432', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', $db, '-c', $sql]);
+    }
+
+    public static function mysqlAdmin(): \PDO
+    {
+        $s = self::server('mysql');
+        if ($s !== null) {
+            $pdo = new \PDO('mysql:host=' . $s['server'] . ';port=' . ($s['port'] ?: '3306') . ';charset=utf8mb4', $s['user'], $s['password']);
+            $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            return $pdo;
+        }
         $pw = trim((string) file_get_contents('/etc/psa/.psa.shadow'));
         $pdo = new \PDO('mysql:host=127.0.0.1;port=3306;charset=utf8mb4', 'admin', $pw);
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         return $pdo;
     }
 
-    private static function pgAdmin(string $sql): void
+    public static function pgAdmin(string $sql): void
     {
+        if (self::server('postgresql') !== null) {
+            self::pgAdminIn('postgres', $sql);
+            return;
+        }
         self::sh(['runuser', '-u', 'postgres', '--', 'psql', '-p', '5432', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c', $sql]);
     }
 
     /** Loads SQL files into a PDO, statement by statement. */
-    private static function load(\PDO $pdo, array $files, bool $mysql): void
+    public static function load(\PDO $pdo, array $files, bool $mysql): void
     {
         foreach ($files as $f) {
             foreach (\Xne\Db\Driver::splitSql((string) file_get_contents($f), $mysql) as $st) {
@@ -204,7 +246,7 @@ final class Fixture
      * kernel/sql/common/cleandata.sql (and SQLite's cleandata.sql) are written with MySQL string escapes (\' \" \n \\).
      * For SQLite and PostgreSQL every quoted string is rewritten in standard SQL ('' for a quote, real newlines).
      */
-    private static function standardStrings(string $sql): string
+    public static function standardStrings(string $sql): string
     {
         $out = '';
         $len = strlen($sql);
@@ -238,7 +280,7 @@ final class Fixture
     }
 
     /** Loads MySQL-escaped SQL files into SQLite or PostgreSQL. */
-    private static function loadConverted(\PDO $pdo, array $files): void
+    public static function loadConverted(\PDO $pdo, array $files): void
     {
         foreach ($files as $f) {
             foreach (\Xne\Db\Driver::splitSql((string) file_get_contents($f), true) as $st) {
@@ -283,7 +325,7 @@ final class Fixture
                 $a = self::mysqlAdmin();
                 $a->exec("DROP DATABASE IF EXISTS `$db`");
                 $a->exec("CREATE DATABASE `$db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-                foreach (['localhost', '127.0.0.1'] as $h) {
+                foreach (Fixture::server('mysql') !== null ? ['%'] : ['localhost', '127.0.0.1'] as $h) {
                     $a->exec("CREATE USER IF NOT EXISTS 'xne_test'@'$h' IDENTIFIED BY " . $a->quote($pw));
                     $a->exec("ALTER USER 'xne_test'@'$h' IDENTIFIED BY " . $a->quote($pw));
                     $a->exec("GRANT ALL PRIVILEGES ON `xne\\_test\\_%`.* TO 'xne_test'@'$h'");
@@ -295,12 +337,16 @@ final class Fixture
                 self::load($pdo, [$root . '/kernel/sql/mysql/kernel_schema.sql', $root . '/kernel/sql/common/cleandata.sql'], true);
                 break;
             case 'postgresql':
-                self::pgAdmin("DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'root') THEN CREATE ROLE root LOGIN; END IF; END \$\$");
+                [$host, $port, $user, $pass] = self::pgConn();
+                if (self::server('postgresql') === null) {
+                    self::pgAdmin("DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'root') THEN CREATE ROLE root LOGIN; END IF; END \$\$");
+                }
                 self::pgAdmin("DROP DATABASE IF EXISTS $db");
-                self::pgAdmin("CREATE DATABASE $db OWNER root ENCODING 'UTF8' TEMPLATE template0");
-                $set = "DatabaseImplementation=ezpostgresql\nServer=/var/run/postgresql\nPort=5432\nUser=root\nPassword=\nDatabase=$db\n";
+                self::pgAdmin("CREATE DATABASE $db OWNER $user ENCODING 'UTF8' TEMPLATE template0");
+                self::pgAdminIn($db, 'CREATE EXTENSION IF NOT EXISTS pgcrypto');
+                $set = "DatabaseImplementation=ezpostgresql\nServer=$host\nPort=$port\nUser=$user\nPassword=$pass\nDatabase=$db\n";
                 $writeIni($set);
-                $pdo = new \PDO("pgsql:host=/var/run/postgresql;port=5432;dbname=$db", 'root', '');
+                $pdo = new \PDO("pgsql:host=$host;port=$port;dbname=$db", $user, $pass);
                 $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
                 self::loadConverted($pdo, [$root . '/kernel/sql/postgresql/kernel_schema.sql', $root . '/kernel/sql/common/cleandata.sql', $root . '/kernel/sql/postgresql/setval.sql']);
                 // as the kernel's installer does after loading data: every nextval() sequence after its table's highest id

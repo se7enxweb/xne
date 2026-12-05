@@ -132,7 +132,18 @@ Maintenance=keep         # keep serving (default) | page (503 page, admins can s
 BackupKeep=5
 HealthURL[]=https://www.example.com/
 Keep[]=robots.txt          # the site's own files: never written, no local edit (on top of protect)
+GitMerge=own               # git installs: merge the checkout's own migration-record commits (never: ff only)
+GitLocalEdits=block        # a site's own edit the target changes: block | aside (kept in the backup, replaced)
+Restart=auto               # after the caches: reload the PHP-FPM that serves it, vcc restart its Velocity sites
+AfterConsole[]=exp:help index   # console commands after the restart, before the health check
 ```
+
+A git checkout with drifted files (code copied in outside git, staged files, migration-record commits) is no reason
+to work by hand since 0.3.0.29: the plan sorts every changed file by content (`git.dirty`, `git.local`,
+`git.untracked`) and only a real edit of the site's own that the target changes blocks. Read
+[upgrade-guide.md](upgrade-guide.md), "A git checkout that drifted". Never `git checkout`, `git stash` or `git reset`
+an install by hand to get past a plan: report the blocked file and let the person responsible choose `Keep[]` or
+`GitLocalEdits=aside`.
 
 Server-wide: `/etc/xne/xne.conf` (see `etc/xne.conf.example` in the package). Any key also takes
 `--set key=value` on the command line or `XNE_<KEY>` in the environment.

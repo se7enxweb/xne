@@ -85,7 +85,9 @@ final class Version
         }
         $src = (string) file_get_contents($f);
         $get = static function (string $c) use ($src): ?string {
-            if (preg_match('/const\s+' . $c . '\s*=\s*([^;]+);/', $src, $m)) {
+            // class constants (4.0 and later), or the EZ_SDK_ defines of the 3.x line
+            if (preg_match('/const\s+' . $c . '\s*=\s*([^;]+);/', $src, $m)
+                || preg_match('/define\s*\(\s*[\'"]EZ_SDK_' . $c . '[\'"]\s*,\s*([^)]+)\)/', $src, $m)) {
                 return trim($m[1], " '\"");
             }
             return null;

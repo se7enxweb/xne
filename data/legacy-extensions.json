@@ -1,0 +1,2373 @@
+{
+ "generated": "2026-12-04",
+ "source": "official status list (statuses.json of 2026-12-03) and the migration chapter 15.5",
+ "extensions": {
+  "accolorpicker": {
+   "package": "se7enxweb/accolorpicker",
+   "status": "approved",
+   "default_installed": false
+  },
+  "addcollabrule": {
+   "package": "se7enxweb/addcollabrule",
+   "status": "approved",
+   "default_installed": false
+  },
+  "adminaid": {
+   "package": "se7enxweb/adminaid",
+   "status": "approved",
+   "default_installed": false
+  },
+  "autonotifications": {
+   "package": "se7enxweb/autonotifications",
+   "status": "approved",
+   "default_installed": false
+  },
+  "autorss": {
+   "package": "se7enxweb/autorss",
+   "status": "approved",
+   "default_installed": false
+  },
+  "batchtool": {
+   "package": "se7enxweb/batchtool",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bccie": {
+   "package": "se7enxweb/bccie",
+   "status": "supported",
+   "default_installed": true
+  },
+  "bccleanuprss": {
+   "package": "se7enxweb/bccleanuprss",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bccontentdiffnotifications": {
+   "package": "se7enxweb/bccontentdiffnotifications",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcezextensionskeleton": {
+   "package": "se7enxweb/bcezextensionskeleton",
+   "status": "community",
+   "default_installed": false
+  },
+  "bcgeneratestaticcache": {
+   "package": "se7enxweb/bcgeneratestaticcache",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcgmapslocation": {
+   "package": "se7enxweb/bcgmapslocation",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcgooglesitemaps": {
+   "package": "se7enxweb/bcgooglesitemaps",
+   "status": "supported",
+   "default_installed": true
+  },
+  "bcimagealias": {
+   "package": "se7enxweb/bcimagealias",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bckernelmoduleoverride": {
+   "package": "se7enxweb/bckernelmoduleoverride",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "kernel"
+  },
+  "bcmarkuptidyoutputfilter": {
+   "package": "se7enxweb/bcmarkuptidyoutputfilter",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "bcmemberofrole": {
+   "package": "se7enxweb/bcmemberofrole",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcproductinventory": {
+   "package": "se7enxweb/bcproductinventory",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcrssfeeds": {
+   "package": "se7enxweb/bcrssfeeds",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcsimplesubscription": {
+   "package": "se7enxweb/bcsimplesubscription",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcsmoothgallery": {
+   "package": "se7enxweb/bcsmoothgallery",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcsoapsearch": {
+   "package": "se7enxweb/bcsoapsearch",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "bcstaticshipping": {
+   "package": "se7enxweb/bcstaticshipping",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcsubtreeremovebyrange": {
+   "package": "se7enxweb/bcsubtreeremovebyrange",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcswitchadminlanguage": {
+   "package": "se7enxweb/bcswitchadminlanguage",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bctoplevelnode": {
+   "package": "se7enxweb/bctoplevelnode",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "bcurlaliaswithdash": {
+   "package": "se7enxweb/bcurlaliaswithdash",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcuserpasswordcheck": {
+   "package": "se7enxweb/bcuserpasswordcheck",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcwebshop": {
+   "package": "se7enxweb/bcwebshop",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bcwebsitestatistics": {
+   "package": "se7enxweb/bcwebsitestatistics",
+   "status": "supported",
+   "default_installed": true
+  },
+  "bfsurveyfile": {
+   "package": "se7enxweb/bfsurveyfile",
+   "status": "approved",
+   "default_installed": false
+  },
+  "birthday": {
+   "package": "se7enxweb/birthday",
+   "status": "supported",
+   "default_installed": true
+  },
+  "blendcalendar": {
+   "package": "se7enxweb/blendcalendar",
+   "status": "approved",
+   "default_installed": false
+  },
+  "bugmebar": {
+   "package": "se7enxweb/bugmebar",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ca_glossary": {
+   "package": "se7enxweb/ca_glossary",
+   "status": "approved",
+   "default_installed": false
+  },
+  "calendar2": {
+   "package": "se7enxweb/calendar2",
+   "status": "approved",
+   "default_installed": false
+  },
+  "changelog": {
+   "package": "se7enxweb/changelog",
+   "status": "approved",
+   "default_installed": false
+  },
+  "children_indexer": {
+   "package": "se7enxweb/children_indexer",
+   "status": "approved",
+   "default_installed": false
+  },
+  "cinformiweb": {
+   "package": "se7enxweb/cinformiweb",
+   "status": "community",
+   "default_installed": false
+  },
+  "cjw_bootstrap5": {
+   "package": "se7enxweb/cjw-bootstrap5",
+   "status": "supported",
+   "default_installed": false
+  },
+  "cjw_newsletter": {
+   "package": "se7enxweb/cjw_newsletter",
+   "status": "supported",
+   "default_installed": true
+  },
+  "cjw_themes_jumper": {
+   "package": "se7enxweb/cjw_themes_jumper",
+   "status": "supported",
+   "default_installed": true
+  },
+  "cjw_tmv": {
+   "package": "se7enxweb/cjw_tmv",
+   "status": "supported",
+   "default_installed": true
+  },
+  "createmultiplelocationruleevent": {
+   "package": "se7enxweb/createmultiplelocationruleevent",
+   "status": "approved",
+   "default_installed": false
+  },
+  "createsubtreenotificationruleevent": {
+   "package": "se7enxweb/createsubtreenotificationruleevent",
+   "status": "approved",
+   "default_installed": false
+  },
+  "cryptemail": {
+   "package": "se7enxweb/cryptemail",
+   "status": "approved",
+   "default_installed": false
+  },
+  "data_import": {
+   "package": "se7enxweb/data_import",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eaberrorpages": {
+   "package": "se7enxweb/eaberrorpages",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eabhtml5": {
+   "package": "se7enxweb/eabhtml5",
+   "status": "community",
+   "default_installed": false
+  },
+  "eabickmull": {
+   "package": "se7enxweb/eabickmull",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eabmcsubscribe": {
+   "package": "se7enxweb/eabmcsubscribe",
+   "status": "community",
+   "default_installed": false
+  },
+  "eabresetusersmail": {
+   "package": "se7enxweb/eabresetusersmail",
+   "status": "community",
+   "default_installed": false
+  },
+  "eabweather": {
+   "package": "se7enxweb/eabweather",
+   "status": "community",
+   "default_installed": false
+  },
+  "eabwhois": {
+   "package": "se7enxweb/eabwhois",
+   "status": "approved",
+   "default_installed": false
+  },
+  "easyvocs_connector": {
+   "package": "se7enxweb/easyvocs_connector",
+   "status": "community",
+   "default_installed": false
+  },
+  "enhancedezbinaryfile": {
+   "package": "se7enxweb/enhancedezbinaryfile",
+   "status": "supported",
+   "default_installed": true
+  },
+  "enhancedselection2": {
+   "package": "se7enxweb/enhancedselection2",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_adminui": {
+   "package": "se7enxweb/exp_adminui",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_app_market": {
+   "package": "se7enxweb/exp_app_market",
+   "status": "supported",
+   "default_installed": false
+  },
+  "exp_app_store": {
+   "package": "se7enxweb/exp_app_store",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_code": {
+   "package": "se7enxweb/exp_code",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_enhanced_link": {
+   "package": "se7enxweb/exp_enhanced_link",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_oe_tiptap": {
+   "package": "se7enxweb/exp_oe_tiptap",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_package_registry": {
+   "package": "se7enxweb/exp_package_registry",
+   "status": "supported",
+   "default_installed": false
+  },
+  "exp_request_shield": {
+   "package": "se7enxweb/exp_request_shield",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exp_static_html_imports": {
+   "package": "se7enxweb/exp_static_html_imports",
+   "status": "supported",
+   "default_installed": false
+  },
+  "expai": {
+   "package": "se7enxweb/expai",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expchangeclass": {
+   "package": "se7enxweb/expchangeclass",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expfckeditorhtmlblock": {
+   "package": "se7enxweb/expfckeditorhtmlblock",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/exp_oe_tiptap"
+  },
+  "explayouts": {
+   "package": "se7enxweb/explayouts",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_api": {
+   "package": "se7enxweb/explayouts-api",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_content_browser": {
+   "package": "se7enxweb/explayouts-content-browser",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_content_browser_core": {
+   "package": "se7enxweb/explayouts-content-browser-core",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_content_browser_ui": {
+   "package": "se7enxweb/explayouts-content-browser-ui",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_core": {
+   "package": "se7enxweb/explayouts-core",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_relation_list_query": {
+   "package": "se7enxweb/explayouts-relation-list-query",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_site_api": {
+   "package": "se7enxweb/explayouts-site-api",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_standard": {
+   "package": "se7enxweb/explayouts-standard",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_tags_query": {
+   "package": "se7enxweb/explayouts-tags-query",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_ui": {
+   "package": "se7enxweb/explayouts-ui",
+   "status": "supported",
+   "default_installed": true
+  },
+  "explayouts_ui_api": {
+   "package": "se7enxweb/explayouts-ui-api",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exponential_editor_assets": {
+   "package": "se7enxweb/exponential-editor-assets",
+   "status": "supported",
+   "default_installed": true
+  },
+  "exppaystack": {
+   "package": "se7enxweb/exppaystack",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expquery_translator": {
+   "package": "se7enxweb/expquery-translator",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expqueue": {
+   "package": "se7enxweb/expqueue",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expsite_api": {
+   "package": "se7enxweb/expsite-api",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expsite_app": {
+   "package": "se7enxweb/expsite-app",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expsite_core": {
+   "package": "se7enxweb/expsite-core",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expsite_data_media": {
+   "package": "se7enxweb/expsite-data-media",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expsite_installer": {
+   "package": "se7enxweb/expsite-installer",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expui": {
+   "package": "se7enxweb/expui",
+   "status": "supported",
+   "default_installed": true
+  },
+  "expwt": {
+   "package": "se7enxweb/expwt",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ez_google_api_php_client": {
+   "package": "se7enxweb/ez-google-api-php-client",
+   "status": "community",
+   "default_installed": false
+  },
+  "ez_network": {
+   "action": "remove",
+   "note": "tied the site to the old vendor support service; no equivalent"
+  },
+  "ez_sedit": {
+   "package": "se7enxweb/ez_sedit",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezapprove2": {
+   "package": "se7enxweb/ezapprove2",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezapprovetanta": {
+   "package": "se7enxweb/ezapprovetanta",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezauthorize": {
+   "package": "se7enxweb/ezauthorize",
+   "status": "approved",
+   "default_installed": true
+  },
+  "ezautosave": {
+   "package": "se7enxweb/ezautosave",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezautosave_ls": {
+   "package": "se7enxweb/ezautosave-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezautosave"
+  },
+  "ezbbcode": {
+   "package": "se7enxweb/ezbbcode",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezchangeclass": {
+   "package": "se7enxweb/ezchangeclass",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ezclasslist": {
+   "package": "se7enxweb/ezclasslist",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ezclasslists": {
+   "package": "se7enxweb/ezclasslists",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ezcomments": {
+   "package": "se7enxweb/ezcomments",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezcomments_ls": {
+   "package": "se7enxweb/ezcomments-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezcomments"
+  },
+  "ezcomments_ls_extension": {
+   "package": "se7enxweb/ezcomments-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezcomments"
+  },
+  "ezcontentstaging": {
+   "package": "se7enxweb/ezcontentstaging",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezcopy": {
+   "package": "se7enxweb/ezcopy",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezcurlgateway": {
+   "package": "se7enxweb/ezcurlgateway",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezdbintegrity": {
+   "package": "se7enxweb/ezdbintegrity",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezdemo": {
+   "package": "se7enxweb/ezdemo",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezdemo_ls": {
+   "package": "se7enxweb/ezdemo-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezdemo"
+  },
+  "ezdemo_ls_extension": {
+   "package": "se7enxweb/ezdemo-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezdemo"
+  },
+  "ezdevtools": {
+   "package": "se7enxweb/ezdevtools",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezdfs_fsbackend_aws_s3": {
+   "package": "se7enxweb/ezdfs-fsbackend-aws-s3",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezdfs_fsbackend_dispatcher": {
+   "package": "se7enxweb/ezdfs-fsbackend-dispatcher",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezdhtml": {
+   "action": "replace",
+   "replaced_by": "ezoe (kernel)",
+   "note": "replaced by ezoe since 4.1"
+  },
+  "ezdisqus": {
+   "package": "se7enxweb/ezdisqus",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezevent": {
+   "package": "se7enxweb/ezevent",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezexceed_site": {
+   "package": "se7enxweb/ezexceed-site",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezfind": {
+   "package": "se7enxweb/ezfind",
+   "status": "supported",
+   "default_installed": false
+  },
+  "ezfind_ls": {
+   "package": "se7enxweb/ezfind-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezfind"
+  },
+  "ezflip": {
+   "package": "se7enxweb/ezflip",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezflow": {
+   "package": "se7enxweb/ezflow",
+   "status": "deprecated",
+   "default_installed": true,
+   "replaced_by": "se7enxweb/explayouts"
+  },
+  "ezflow_ls": {
+   "package": "se7enxweb/ezflow-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezflow"
+  },
+  "ezflow_ls_extension": {
+   "package": "se7enxweb/ezflow-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezflow"
+  },
+  "ezflowplayer": {
+   "package": "se7enxweb/ezflowplayer",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezformtoken": {
+   "action": "kernel"
+  },
+  "ezgeshi": {
+   "package": "se7enxweb/ezgeshi",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezgithub": {
+   "package": "se7enxweb/ezgithub",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezgmaplocation": {
+   "package": "se7enxweb/ezgmaplocation",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezgoogletranslate": {
+   "package": "se7enxweb/ezgoogletranslate",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezgpg": {
+   "package": "se7enxweb/ezgpg",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezie": {
+   "package": "se7enxweb/ezie",
+   "status": "deprecated",
+   "default_installed": true,
+   "replaced_by": "expimageeditor (kernel)",
+   "action": "replace"
+  },
+  "ezie_ls": {
+   "package": "se7enxweb/ezie-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezie"
+  },
+  "ezjscore": {
+   "action": "kernel"
+  },
+  "ezless": {
+   "package": "se7enxweb/ezless",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezlightbox": {
+   "package": "se7enxweb/ezlightbox",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezmbpaex": {
+   "package": "se7enxweb/ezmbpaex",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezmbpaex_ls": {
+   "package": "se7enxweb/ezmbpaex-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezmbpaex"
+  },
+  "ezmemcachedcluster": {
+   "package": "se7enxweb/ezmemcachedcluster",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ezmultiupload": {
+   "package": "se7enxweb/ezmultiupload",
+   "status": "supported",
+   "default_installed": true
+  },
+  "eznewsletter": {
+   "package": "se7enxweb/eznewsletter",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/cjw_newsletter"
+  },
+  "ezodf": {
+   "package": "se7enxweb/ezodf",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezodf_ls": {
+   "package": "se7enxweb/ezodf-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezodf"
+  },
+  "ezoe": {
+   "action": "kernel"
+  },
+  "ezoe_smilies": {
+   "package": "se7enxweb/ezoe_smilies",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezopenid": {
+   "package": "se7enxweb/ezopenid",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezoracle": {
+   "package": "se7enxweb/ezoracle",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezownerchange": {
+   "package": "se7enxweb/ezownerchange",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezpaypal": {
+   "package": "se7enxweb/ezpaypal",
+   "status": "deprecated",
+   "default_installed": true,
+   "replaced_by": "se7enxweb/sevenx_paypal"
+  },
+  "ezphttprequest": {
+   "package": "se7enxweb/ezphttprequest",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezplanet": {
+   "package": "se7enxweb/ezplanet",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezplatformsearch": {
+   "package": "se7enxweb/ezplatformsearch",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezpm": {
+   "package": "se7enxweb/ezpm",
+   "status": "supported",
+   "default_installed": false
+  },
+  "ezpostgresqlcluster": {
+   "package": "se7enxweb/ezpostgresqlcluster",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "kernel"
+  },
+  "ezprestapi": {
+   "package": "se7enxweb/ezprestapi",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezprestapiprovider": {
+   "package": "se7enxweb/ezprestapiprovider",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezprestapi"
+  },
+  "ezpublish_event": {
+   "package": "se7enxweb/ezpublish-event",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezpublish_newrelic": {
+   "package": "se7enxweb/ezpublish-newrelic",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezrss2": {
+   "package": "se7enxweb/ezrss2",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezrssfeed": {
+   "package": "se7enxweb/ezrssfeed",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezs3upload": {
+   "package": "se7enxweb/ezs3upload",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezscriptmonitor": {
+   "package": "se7enxweb/ezscriptmonitor",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/expqueue"
+  },
+  "ezscriptmonitor_ls": {
+   "package": "se7enxweb/ezscriptmonitor-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezscriptmonitor"
+  },
+  "ezsi": {
+   "package": "se7enxweb/ezsi",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezsi_ls": {
+   "package": "se7enxweb/ezsi-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezsi"
+  },
+  "ezssp": {
+   "package": "se7enxweb/ezssp",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezstarrating": {
+   "package": "se7enxweb/ezstarrating",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezstarrating_ls": {
+   "package": "se7enxweb/ezstarrating-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezstarrating"
+  },
+  "ezstarrating_ls_extension": {
+   "package": "se7enxweb/ezstarrating-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezstarrating"
+  },
+  "ezstyleeditor": {
+   "package": "se7enxweb/ezstyleeditor",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ezsurvey": {
+   "package": "se7enxweb/ezsurvey",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezsvn": {
+   "package": "se7enxweb/ezsvn",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/git_manager"
+  },
+  "ezswarm": {
+   "package": "se7enxweb/ezswarm",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eztagdescription": {
+   "package": "se7enxweb/eztagdescription",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eztagfeed": {
+   "package": "se7enxweb/eztagfeed",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eztagmaps": {
+   "package": "se7enxweb/eztagmaps",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eztags": {
+   "package": "se7enxweb/eztags",
+   "status": "supported",
+   "default_installed": true
+  },
+  "eztags_ls": {
+   "package": "se7enxweb/eztags-ls",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/eztags"
+  },
+  "ezteamroom": {
+   "package": "se7enxweb/ezteamroom",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eztidy": {
+   "package": "se7enxweb/eztidy",
+   "status": "approved",
+   "default_installed": false
+  },
+  "eztika": {
+   "package": "se7enxweb/eztika",
+   "status": "community",
+   "default_installed": false
+  },
+  "ezuniquedatatypes": {
+   "package": "se7enxweb/ezuniquedatatypes",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezupdate": {
+   "package": "se7enxweb/ezupdate",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezurlmultisite": {
+   "package": "se7enxweb/ezurlmultisite",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezuserformtoken": {
+   "package": "se7enxweb/ezuserformtoken",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ezwebin": {
+   "package": "se7enxweb/ezwebin",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ezwt": {
+   "package": "se7enxweb/ezwt",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/expwt"
+  },
+  "ezwt_ls": {
+   "package": "se7enxweb/ezwt-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezwt"
+  },
+  "ezwt_ls_extension": {
+   "package": "se7enxweb/ezwt-ls-extension",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/ezwt"
+  },
+  "ezxmlexport": {
+   "package": "se7enxweb/ezxmlexport-ls",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezxmlexport_ls": {
+   "package": "se7enxweb/ezxmlexport-ls",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezxmlinstaller": {
+   "package": "se7enxweb/ezxmlinstaller-ls",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ezxmlinstaller_ls": {
+   "package": "se7enxweb/ezxmlinstaller-ls",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ftcoop_2018": {
+   "package": "se7enxweb/ftcoop-2018",
+   "status": "community",
+   "default_installed": false
+  },
+  "ftcoop_cda": {
+   "package": "se7enxweb/ftcoop-cda",
+   "status": "community",
+   "default_installed": false
+  },
+  "ftcoopcovid": {
+   "package": "se7enxweb/ftcoopcovid",
+   "status": "community",
+   "default_installed": false
+  },
+  "ggsysinfo": {
+   "package": "se7enxweb/ggsysinfo",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ggwebservices": {
+   "package": "se7enxweb/ggwebservices",
+   "status": "approved",
+   "default_installed": false
+  },
+  "git_manager": {
+   "package": "se7enxweb/git_manager",
+   "status": "supported",
+   "default_installed": true
+  },
+  "googlesitemapgenerator": {
+   "package": "se7enxweb/googlesitemapgenerator",
+   "status": "community",
+   "default_installed": false
+  },
+  "greencycle": {
+   "package": "se7enxweb/greencycle",
+   "status": "community",
+   "default_installed": false
+  },
+  "hcaptcha": {
+   "package": "se7enxweb/hcaptcha",
+   "status": "supported",
+   "default_installed": true
+  },
+  "hideuntildate": {
+   "package": "se7enxweb/hideuntildate",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "hwgroupsa": {
+   "package": "se7enxweb/hwgroupsa",
+   "status": "approved",
+   "default_installed": false
+  },
+  "hwseo": {
+   "package": "se7enxweb/hwseo",
+   "status": "approved",
+   "default_installed": false
+  },
+  "hwsettingsmanager": {
+   "package": "se7enxweb/hwsettingsmanager",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ilpedibus": {
+   "package": "se7enxweb/ilpedibus",
+   "status": "community",
+   "default_installed": false
+  },
+  "ilpedibus_reserved_area": {
+   "package": "se7enxweb/ilpedibus_reserved_area",
+   "status": "community",
+   "default_installed": false
+  },
+  "istitutoladino": {
+   "package": "se7enxweb/istitutoladino",
+   "status": "community",
+   "default_installed": false
+  },
+  "itobjectsync": {
+   "package": "se7enxweb/itobjectsync",
+   "status": "approved",
+   "default_installed": false
+  },
+  "jcremoteid": {
+   "package": "se7enxweb/jcremoteid",
+   "status": "approved",
+   "default_installed": false
+  },
+  "jvamazonadvertising": {
+   "package": "se7enxweb/jvamazonadvertising",
+   "status": "community",
+   "default_installed": false
+  },
+  "jvembedtag": {
+   "package": "se7enxweb/jvembedtag",
+   "status": "approved",
+   "default_installed": false
+  },
+  "jvlogout": {
+   "package": "se7enxweb/jvlogout",
+   "status": "approved",
+   "default_installed": false
+  },
+  "keymedia": {
+   "package": "se7enxweb/keymedia-extension",
+   "status": "community",
+   "default_installed": false
+  },
+  "keymedia_extension": {
+   "package": "se7enxweb/keymedia-extension",
+   "status": "community",
+   "default_installed": false
+  },
+  "keyteq_sitemap": {
+   "package": "se7enxweb/keyteq-sitemap-extension",
+   "status": "approved",
+   "default_installed": false
+  },
+  "keyteq_sitemap_extension": {
+   "package": "se7enxweb/keyteq-sitemap-extension",
+   "status": "approved",
+   "default_installed": false
+  },
+  "legacy_operations_bridge": {
+   "package": "se7enxweb/legacy-operations-bridge",
+   "status": "community",
+   "default_installed": false
+  },
+  "less_css": {
+   "package": "se7enxweb/less_css",
+   "status": "community",
+   "default_installed": false
+  },
+  "lifefranca": {
+   "package": "se7enxweb/lifefranca",
+   "status": "community",
+   "default_installed": false
+  },
+  "merge": {
+   "package": "se7enxweb/merge",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_calendar": {
+   "package": "se7enxweb/mugo_calendar",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_codemirror": {
+   "package": "se7enxweb/mugo_codemirror",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_dam": {
+   "package": "se7enxweb/mugo_dam",
+   "status": "community",
+   "default_installed": false
+  },
+  "mugo_esi": {
+   "package": "se7enxweb/mugo_esi",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_i18n": {
+   "package": "se7enxweb/mugo_i18n",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_memcache": {
+   "package": "se7enxweb/mugo_memcache",
+   "status": "community",
+   "default_installed": false
+  },
+  "mugo_oe_tools": {
+   "package": "se7enxweb/mugo_oe_tools",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_queue": {
+   "package": "se7enxweb/mugo_queue",
+   "status": "community",
+   "default_installed": false
+  },
+  "mugo_varnish": {
+   "package": "se7enxweb/mugo_varnish",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_view_extras": {
+   "package": "se7enxweb/mugo_view_extras",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugo_wkhtmltopdf": {
+   "package": "se7enxweb/mugo_wkhtmltopdf",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugocontentclassmanager": {
+   "package": "se7enxweb/mugocontentclassmanager",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugodiskspace": {
+   "package": "se7enxweb/mugodiskspace",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugoobjectrelations": {
+   "package": "se7enxweb/mugoobjectrelations",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugorss": {
+   "package": "se7enxweb/mugorss",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugosurvey_addons": {
+   "package": "se7enxweb/mugosurvey_addons",
+   "status": "approved",
+   "default_installed": false
+  },
+  "mugovalidatedstring": {
+   "package": "se7enxweb/mugovalidatedstring",
+   "status": "approved",
+   "default_installed": false
+  },
+  "netgen_enhancedezbinaryfile": {
+   "package": "se7enxweb/netgen-enhancedezbinaryfile",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "netgen_ezchangeclass": {
+   "package": "se7enxweb/netgen-ezchangeclass",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "netgen_ezclasslists": {
+   "package": "se7enxweb/netgen-ezclasslists",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "netgen_hideuntildate": {
+   "package": "se7enxweb/netgen-hideuntildate",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ngclasslist": {
+   "package": "se7enxweb/ngclasslist",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ngcomments": {
+   "package": "se7enxweb/ngcomments",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ngconnect": {
+   "package": "se7enxweb/ngconnect",
+   "status": "community",
+   "default_installed": false
+  },
+  "nghybridworkshop": {
+   "package": "se7enxweb/nghybridworkshop",
+   "status": "community",
+   "default_installed": false
+  },
+  "ngindexer": {
+   "package": "se7enxweb/ngindexer",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nginfocollector": {
+   "package": "se7enxweb/nginfocollector",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nglanguageswitcher": {
+   "package": "se7enxweb/nglanguageswitcher",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ngoib": {
+   "package": "se7enxweb/ngoib",
+   "status": "community",
+   "default_installed": false
+  },
+  "ngopengraph": {
+   "package": "se7enxweb/ngopengraph",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ngpush": {
+   "package": "se7enxweb/ngpush",
+   "status": "community",
+   "default_installed": false
+  },
+  "ngresponsiveimages": {
+   "package": "se7enxweb/ngresponsiveimages",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ngsuggest": {
+   "package": "se7enxweb/ngsuggest",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ngsymfonytools": {
+   "package": "se7enxweb/ngsymfonytools",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nl_cronjobs": {
+   "package": "se7enxweb/nl_cronjobs",
+   "status": "approved",
+   "default_installed": false
+  },
+  "noveniniupdate": {
+   "package": "se7enxweb/noveniniupdate",
+   "status": "approved",
+   "default_installed": false
+  },
+  "novennotification": {
+   "package": "se7enxweb/novennotification",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nutriretrento": {
+   "package": "se7enxweb/nutriretrento",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_ajax_search_example": {
+   "package": "se7enxweb/nxc_ajax_search_example",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_captcha": {
+   "package": "se7enxweb/nxc_captcha",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_content_class_diff": {
+   "package": "se7enxweb/nxc_content_class_diff",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_datalist": {
+   "package": "se7enxweb/nxc_datalist",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_dibs": {
+   "package": "se7enxweb/nxc_dibs",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_dibs_gw": {
+   "package": "se7enxweb/nxc_dibs_gw",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_esi": {
+   "package": "se7enxweb/nxc_esi",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_export": {
+   "package": "se7enxweb/nxc_export",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_extendedfilter": {
+   "package": "se7enxweb/nxc_extendedfilter",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_extensions": {
+   "package": "se7enxweb/nxc_extensions",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "nxc_hotkeys": {
+   "package": "se7enxweb/nxc_hotkeys",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_images": {
+   "package": "se7enxweb/nxc_images",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_import": {
+   "package": "se7enxweb/nxc_import",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_master_password": {
+   "package": "se7enxweb/nxc_master_password",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_memcache": {
+   "package": "se7enxweb/nxc_memcache",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_news_sitemap": {
+   "package": "se7enxweb/nxc_news_sitemap",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_pdfgallery": {
+   "package": "se7enxweb/nxc_pdfgallery",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_powercontent": {
+   "package": "se7enxweb/nxc_powercontent",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/powercontent"
+  },
+  "nxc_restoretrash": {
+   "package": "se7enxweb/nxc_restoretrash",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_saferpay": {
+   "package": "se7enxweb/nxc_saferpay",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_saferpay_gw": {
+   "package": "se7enxweb/nxc_saferpay_gw",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_serenata": {
+   "package": "se7enxweb/nxc_serenata",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_sitemap": {
+   "package": "se7enxweb/nxc_sitemap",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_social_networks": {
+   "package": "se7enxweb/nxc_social_networks",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_sso": {
+   "package": "se7enxweb/nxc_sso",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_string": {
+   "package": "se7enxweb/nxc_string",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_tools": {
+   "package": "se7enxweb/nxc_tools",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_translations": {
+   "package": "se7enxweb/nxc_translations",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_varnish": {
+   "package": "se7enxweb/nxc_varnish",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxc_view_from_ga": {
+   "package": "se7enxweb/nxc_view_from_ga",
+   "status": "community",
+   "default_installed": false
+  },
+  "nxc_world_map": {
+   "package": "se7enxweb/nxc_world_map",
+   "status": "approved",
+   "default_installed": false
+  },
+  "nxcmetatags": {
+   "package": "se7enxweb/nxcmetatags",
+   "status": "approved",
+   "default_installed": false
+  },
+  "objectrelationbrowse": {
+   "package": "se7enxweb/objectrelationbrowse",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocalboonline": {
+   "package": "se7enxweb/ocalboonline",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocamicus": {
+   "package": "se7enxweb/ocamicus",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocbinarynullparser": {
+   "package": "se7enxweb/ocbinarynullparser",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocbollettinopostale": {
+   "package": "se7enxweb/ocbollettinopostale",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocbonificobancario": {
+   "package": "se7enxweb/ocbonificobancario",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocbootstrap": {
+   "package": "se7enxweb/ocbootstrap",
+   "status": "community",
+   "default_installed": false
+  },
+  "occaslogin": {
+   "package": "se7enxweb/occaslogin",
+   "status": "community",
+   "default_installed": false
+  },
+  "occhangeloginname": {
+   "package": "se7enxweb/occhangeloginname",
+   "status": "approved",
+   "default_installed": false
+  },
+  "occhangeobjectdate": {
+   "package": "se7enxweb/occhangeobjectdate",
+   "status": "approved",
+   "default_installed": false
+  },
+  "occhart": {
+   "package": "se7enxweb/occhart",
+   "status": "community",
+   "default_installed": false
+  },
+  "occodicefiscale": {
+   "package": "se7enxweb/occodicefiscale",
+   "status": "community",
+   "default_installed": false
+  },
+  "occookielaw": {
+   "package": "se7enxweb/occookielaw",
+   "status": "approved",
+   "default_installed": false
+  },
+  "occosmos": {
+   "package": "se7enxweb/occosmos",
+   "status": "community",
+   "default_installed": false
+  },
+  "occountchar": {
+   "package": "se7enxweb/occountchar",
+   "status": "approved",
+   "default_installed": false
+  },
+  "occpsauth": {
+   "package": "se7enxweb/occpsauth",
+   "status": "community",
+   "default_installed": false
+  },
+  "occronjobs": {
+   "package": "se7enxweb/occronjobs",
+   "status": "approved",
+   "default_installed": false
+  },
+  "occrosslogin": {
+   "package": "se7enxweb/occrosslogin",
+   "status": "approved",
+   "default_installed": false
+  },
+  "occustomfind": {
+   "package": "se7enxweb/occustomfind",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocdedalogin": {
+   "package": "se7enxweb/ocdedalogin",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocdropbox": {
+   "package": "se7enxweb/ocdropbox",
+   "status": "approved",
+   "default_installed": false
+  },
+  "oceasyontology": {
+   "package": "se7enxweb/oceasyontology",
+   "status": "community",
+   "default_installed": false
+  },
+  "oceditorialstuff": {
+   "package": "se7enxweb/oceditorialstuff",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocembed": {
+   "package": "se7enxweb/ocembed",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocentilocali": {
+   "package": "se7enxweb/ocentilocali",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocevents": {
+   "package": "se7enxweb/ocevents",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocexportas": {
+   "package": "se7enxweb/ocexportas",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocextensionsorder": {
+   "package": "se7enxweb/ocextensionsorder",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ocfoshttpcache": {
+   "package": "se7enxweb/ocfoshttpcache",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocgdprtools": {
+   "package": "se7enxweb/ocgdprtools",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocimportalbo": {
+   "package": "se7enxweb/ocimportalbo",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocinigui": {
+   "package": "se7enxweb/ocinigui",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "ocmailalert": {
+   "package": "se7enxweb/ocmailalert",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocmailchimp": {
+   "package": "se7enxweb/ocmailchimp",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocmaintenance": {
+   "package": "se7enxweb/ocmaintenance",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocmap": {
+   "package": "se7enxweb/ocmap",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocmaps": {
+   "package": "se7enxweb/ocmaps",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocmediaplayer": {
+   "package": "se7enxweb/ocmediaplayer",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocmoderaeventi": {
+   "package": "se7enxweb/ocmoderaeventi",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocmultibinary": {
+   "package": "se7enxweb/ocmultibinary",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocopenapi": {
+   "package": "se7enxweb/ocopenapi-ls",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocopenapi_ls": {
+   "package": "se7enxweb/ocopenapi-ls",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocopendata": {
+   "package": "se7enxweb/ocopendata",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocopendata_archiver": {
+   "package": "se7enxweb/ocopendata_archiver",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocopendata_forms": {
+   "package": "se7enxweb/ocopendata_forms",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocopendata_forms_design": {
+   "package": "se7enxweb/ocopendata_forms_design",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocoperatorscollection": {
+   "package": "se7enxweb/ocoperatorscollection",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocrecaptcha": {
+   "package": "se7enxweb/ocrecaptcha",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocredirect": {
+   "package": "se7enxweb/ocredirect",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocrolestools": {
+   "package": "se7enxweb/ocrolestools",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocrss": {
+   "package": "se7enxweb/ocrss",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocselfimport": {
+   "package": "se7enxweb/ocselfimport",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocsensor": {
+   "package": "se7enxweb/ocsensor",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocsharecontent": {
+   "package": "se7enxweb/ocsharecontent",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocsimpleldaploginhandler": {
+   "package": "se7enxweb/ocsimpleldaploginhandler",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocsiracauth": {
+   "package": "se7enxweb/ocsiracauth",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocsocialbuttons": {
+   "package": "se7enxweb/ocsocialbuttons",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ocsocialdesign": {
+   "package": "se7enxweb/ocsocialdesign",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocsocialuser": {
+   "package": "se7enxweb/ocsocialuser",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocsupport": {
+   "package": "se7enxweb/ocsupport",
+   "status": "community",
+   "default_installed": false
+  },
+  "octranslate": {
+   "package": "se7enxweb/octranslate",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocuserprofile": {
+   "package": "se7enxweb/ocuserprofile",
+   "status": "community",
+   "default_installed": false
+  },
+  "ocwebhookserver": {
+   "package": "se7enxweb/ocwebhookserver",
+   "status": "approved",
+   "default_installed": false
+  },
+  "opencontent_ezjscore": {
+   "package": "se7enxweb/opencontent-ezjscore",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "openpa": {
+   "package": "se7enxweb/openpa",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_agenda": {
+   "package": "se7enxweb/openpa_agenda",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_bolzano_jiride": {
+   "package": "se7enxweb/openpa_bolzano_jiride",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_booking": {
+   "package": "se7enxweb/openpa_booking",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_bootstrapitalia": {
+   "package": "se7enxweb/openpa_bootstrapitalia",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_bootstrapitalia_simpatico": {
+   "package": "se7enxweb/openpa_bootstrapitalia_simpatico",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_comuneintasca": {
+   "package": "se7enxweb/openpa_comuneintasca",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_consiglio": {
+   "package": "se7enxweb/openpa_consiglio",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_designitalia": {
+   "package": "se7enxweb/openpa_designitalia",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_designs": {
+   "package": "se7enxweb/openpa_designs",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_dimmi": {
+   "package": "se7enxweb/openpa_dimmi",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_newsletter": {
+   "package": "se7enxweb/openpa_newsletter",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_sensor": {
+   "package": "se7enxweb/openpa_sensor",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_theme_2010": {
+   "package": "se7enxweb/openpa_theme_2010",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_theme_2014": {
+   "package": "se7enxweb/openpa_theme_2014",
+   "status": "community",
+   "default_installed": false
+  },
+  "openpa_userprofile": {
+   "package": "se7enxweb/openpa_userprofile",
+   "status": "community",
+   "default_installed": false
+  },
+  "openwide_enhancedselection2": {
+   "package": "se7enxweb/openwide-enhancedselection2",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "owattributebackoffice": {
+   "package": "se7enxweb/owattributebackoffice",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owcalendar": {
+   "package": "se7enxweb/owcalendar",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owdatabasecheckup": {
+   "package": "se7enxweb/owdatabasecheckup",
+   "status": "approved",
+   "default_installed": false
+  },
+  "oweditorial": {
+   "package": "se7enxweb/oweditorial",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owenhancedselection": {
+   "package": "se7enxweb/owenhancedselection",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "owexportcontent": {
+   "package": "se7enxweb/owexportcontent",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owfiltersearch": {
+   "package": "se7enxweb/owfiltersearch",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owform": {
+   "package": "se7enxweb/owform",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owlanguageredirect": {
+   "package": "se7enxweb/owlanguageredirect",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owmigration": {
+   "package": "se7enxweb/owmigration",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owmultisite": {
+   "package": "se7enxweb/owmultisite",
+   "status": "approved",
+   "default_installed": false
+  },
+  "ownewsletter": {
+   "package": "se7enxweb/ownewsletter",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "se7enxweb/cjw_newsletter"
+  },
+  "oworfilter": {
+   "package": "se7enxweb/oworfilter",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owrobotstxt": {
+   "package": "se7enxweb/owrobotstxt",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owscriptlogger": {
+   "package": "se7enxweb/owscriptlogger",
+   "status": "community",
+   "default_installed": false
+  },
+  "owselectioncategory": {
+   "package": "se7enxweb/owselectioncategory",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owseo": {
+   "package": "se7enxweb/owseo",
+   "status": "community",
+   "default_installed": false
+  },
+  "owshop": {
+   "package": "se7enxweb/owshop",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owsimpleoperator": {
+   "package": "se7enxweb/owsimpleoperator",
+   "status": "supported",
+   "default_installed": true
+  },
+  "owsortoperator": {
+   "package": "se7enxweb/owsortoperator",
+   "status": "approved",
+   "default_installed": false
+  },
+  "owtranslate": {
+   "package": "se7enxweb/owtranslate",
+   "status": "approved",
+   "default_installed": false
+  },
+  "payperdownload": {
+   "package": "se7enxweb/payperdownload",
+   "status": "approved",
+   "default_installed": false
+  },
+  "powercontent": {
+   "package": "se7enxweb/powercontent",
+   "status": "supported",
+   "default_installed": true
+  },
+  "pvr500px": {
+   "package": "se7enxweb/pvr500px",
+   "status": "community",
+   "default_installed": false
+  },
+  "pvrupdatesocial": {
+   "package": "se7enxweb/pvrupdatesocial",
+   "status": "community",
+   "default_installed": false
+  },
+  "recaptcha": {
+   "package": "se7enxweb/recaptcha",
+   "status": "supported",
+   "default_installed": true
+  },
+  "regexpline": {
+   "package": "se7enxweb/regexpline",
+   "status": "approved",
+   "default_installed": false
+  },
+  "responsys": {
+   "package": "se7enxweb/responsys",
+   "status": "approved",
+   "default_installed": false
+  },
+  "sevenx_authentication_2fa": {
+   "package": "se7enxweb/sevenx_authentication_2fa",
+   "status": "supported",
+   "default_installed": true
+  },
+  "sevenx_digg": {
+   "package": "se7enxweb/sevenx_digg",
+   "status": "community",
+   "default_installed": false
+  },
+  "sevenx_diggclone": {
+   "package": "se7enxweb/sevenx_diggclone",
+   "status": "community",
+   "default_installed": false
+  },
+  "sevenx_dse": {
+   "package": "se7enxweb/sevenx_dse",
+   "status": "supported",
+   "default_installed": true
+  },
+  "sevenx_exponential_platform_v5_database_translator": {
+   "package": "se7enxweb/sevenx_exponential_platform_v5_database_translator",
+   "status": "community",
+   "default_installed": false
+  },
+  "sevenx_hacker_news_delta": {
+   "package": "se7enxweb/sevenx_hacker-news-delta",
+   "status": "community",
+   "default_installed": false
+  },
+  "sevenx_hackernewsdelta": {
+   "package": "se7enxweb/sevenx_hacker-news-delta",
+   "status": "community",
+   "default_installed": false
+  },
+  "sevenx_payment_stripe": {
+   "package": "se7enxweb/sevenx_payment_stripe",
+   "status": "supported",
+   "default_installed": true
+  },
+  "sevenx_paypal": {
+   "package": "se7enxweb/sevenx_paypal",
+   "status": "supported",
+   "default_installed": false
+  },
+  "sevenx_smarty": {
+   "package": "se7enxweb/sevenx_smarty",
+   "status": "supported",
+   "default_installed": true
+  },
+  "sevenx_themes_admin3": {
+   "package": "se7enxweb/sevenx_themes_admin3",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "kernel admin4"
+  },
+  "sevenx_themes_admin_classic": {
+   "package": "se7enxweb/sevenx_themes_admin_classic",
+   "status": "deprecated",
+   "default_installed": false,
+   "replaced_by": "kernel admin4"
+  },
+  "sevenx_themes_media": {
+   "package": "se7enxweb/sevenx-themes-media",
+   "status": "supported",
+   "default_installed": true
+  },
+  "sevenx_themes_simple": {
+   "package": "se7enxweb/sevenx_themes_simple",
+   "status": "supported",
+   "default_installed": true
+  },
+  "sevenx_valkey": {
+   "package": "se7enxweb/sevenx_valkey",
+   "status": "supported",
+   "default_installed": false
+  },
+  "sevenx_valkey_cache": {
+   "package": "se7enxweb/sevenx_valkey_cache",
+   "status": "supported",
+   "default_installed": false
+  },
+  "simpleselection": {
+   "package": "se7enxweb/simpleselection",
+   "status": "approved",
+   "default_installed": false
+  },
+  "sitelink": {
+   "package": "se7enxweb/sitelink",
+   "status": "approved",
+   "default_installed": false
+  },
+  "smilebinaryfilecollectordatatype": {
+   "package": "se7enxweb/smilebinaryfilecollectordatatype",
+   "status": "approved",
+   "default_installed": false
+  },
+  "smilecollectattributes": {
+   "package": "se7enxweb/smilecollectattributes",
+   "status": "approved",
+   "default_installed": false
+  },
+  "smilematrixcollectordatatype": {
+   "package": "se7enxweb/smilematrixcollectordatatype",
+   "status": "approved",
+   "default_installed": false
+  },
+  "smileobjectrelationlistdatatype": {
+   "package": "se7enxweb/smileobjectrelationlistdatatype",
+   "status": "approved",
+   "default_installed": false
+  },
+  "sqlicolorpicker": {
+   "package": "se7enxweb/sqlicolorpicker",
+   "status": "approved",
+   "default_installed": false
+  },
+  "sqliimport": {
+   "package": "se7enxweb/sqliimport",
+   "status": "supported",
+   "default_installed": true
+  },
+  "stamppdf": {
+   "package": "se7enxweb/stamppdf",
+   "status": "approved",
+   "default_installed": false
+  },
+  "str_replace": {
+   "package": "se7enxweb/str_replace",
+   "status": "approved",
+   "default_installed": false
+  },
+  "styleflasher_paradoxpdf": {
+   "package": "se7enxweb/styleflasher-paradoxpdf",
+   "status": "approved",
+   "default_installed": false
+  },
+  "superuser": {
+   "package": "se7enxweb/superuser",
+   "status": "community",
+   "default_installed": false
+  },
+  "swark": {
+   "package": "se7enxweb/swark",
+   "status": "supported",
+   "default_installed": true
+  },
+  "syndication": {
+   "package": "se7enxweb/syndication",
+   "status": "supported",
+   "default_installed": true
+  },
+  "ticketsystem": {
+   "package": "se7enxweb/ticketsystem",
+   "status": "supported",
+   "default_installed": false
+  },
+  "trentinofamiglia": {
+   "package": "se7enxweb/trentinofamiglia",
+   "status": "community",
+   "default_installed": false
+  },
+  "tron": {
+   "package": "se7enxweb/tron",
+   "status": "supported",
+   "default_installed": true
+  },
+  "tuteisocial": {
+   "package": "se7enxweb/tuteisocial",
+   "status": "community",
+   "default_installed": false
+  },
+  "weather": {
+   "package": "se7enxweb/weather",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowadmin": {
+   "package": "se7enxweb/xrowadmin",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowakamai": {
+   "package": "se7enxweb/xrowakamai",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowanychart": {
+   "package": "se7enxweb/xrowanychart",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowaws": {
+   "package": "se7enxweb/xrowaws",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowcaptcha": {
+   "package": "se7enxweb/xrowcaptcha",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowcdn": {
+   "package": "se7enxweb/xrowcdn",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowcoupon": {
+   "package": "se7enxweb/xrowcoupon",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowextract": {
+   "package": "se7enxweb/xrowextract",
+   "status": "supported",
+   "default_installed": true
+  },
+  "xrowfeed": {
+   "package": "se7enxweb/xrowfeed",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowformgenerator": {
+   "package": "se7enxweb/xrowformgenerator",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowforum": {
+   "package": "se7enxweb/xrowforum",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowgroupworkflow": {
+   "package": "se7enxweb/xrowgroupworkflow",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowmailchange": {
+   "package": "se7enxweb/xrowmailchange",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowmetadata": {
+   "package": "se7enxweb/xrowmetadata",
+   "status": "supported",
+   "default_installed": true
+  },
+  "xrowmostviewed": {
+   "package": "se7enxweb/xrowmostviewed",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowmssql": {
+   "package": "se7enxweb/xrowmssql",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrownoderelation": {
+   "package": "se7enxweb/xrownoderelation",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowodata": {
+   "package": "se7enxweb/xrowodata",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "xrowpiwik": {
+   "package": "se7enxweb/xrowpiwik",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowpodcast": {
+   "package": "se7enxweb/xrowpodcast",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowqualifiedrelationlist": {
+   "package": "se7enxweb/xrowqualifiedrelationlist",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowquestionnaire": {
+   "package": "se7enxweb/xrowquestionnaire",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowsalesforce": {
+   "package": "se7enxweb/xrowsalesforce",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowsass": {
+   "package": "se7enxweb/xrowsass",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowsecuredfiles": {
+   "package": "se7enxweb/xrowsecuredfiles",
+   "status": "approved",
+   "default_installed": false
+  },
+  "xrowsvg": {
+   "package": "se7enxweb/xrowsvg",
+   "status": "deprecated",
+   "default_installed": false
+  },
+  "xrowuniversalsearch": {
+   "package": "se7enxweb/xrowuniversalsearch",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowvideo": {
+   "package": "se7enxweb/xrowvideo",
+   "status": "community",
+   "default_installed": false
+  },
+  "xrowworkflow": {
+   "package": "se7enxweb/xrowworkflow",
+   "status": "approved",
+   "default_installed": false
+  }
+ }
+}

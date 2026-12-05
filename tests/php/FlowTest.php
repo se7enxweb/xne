@@ -282,8 +282,29 @@ return [
         t_true(strpos((string) $j['result']['error'], 'kernel/same.php') !== false, (string) $j['result']['error']);
         t_true($j['result']['rolled_back'] === true);
     },
+    'the kernel override map is rebuilt (-o) after the upgrade and the rollback, only when the install has one' => static function (): void {
+        // share.exponential.earth (2026-12-03): -e never writes var/autoload/ezp_override.php, so the old kernel's
+        // map kept stale extension copies of kernel classes in front of the new release's classes
+        [$s, $rel, $env] = t_world('overridemap');
+        $root = t_install_from($rel, 'v6.0.14', $s . '/site', '6.0.14');
+        $env['XNE_TEST_AUTOLOAD_LOG'] = $s . '/autoload.log';
+        [$x, $out, $err] = t_xne(['upgrade', '--root=' . $root, '--json'], $env);
+        t_same(0, $x, $out . $err);
+        t_same("-e\n", file_get_contents($s . '/autoload.log'), 'no map: -e only');
+        [$s2, $rel2, $env2] = t_world('overridemap2');
+        $root2 = t_install_from($rel2, 'v6.0.14', $s2 . '/site', '6.0.14');
+        \Xne\Fs::mkdir($root2 . '/var/autoload');
+        file_put_contents($root2 . '/var/autoload/ezp_override.php', "<?php return array( 'eZFoo' => 'extension/x/ezfoo.php' );\n");
+        $env2['XNE_TEST_AUTOLOAD_LOG'] = $s2 . '/autoload.log';
+        [$x2, $out2, $err2] = t_xne(['upgrade', '--root=' . $root2, '--json'], $env2);
+        t_same(0, $x2, $out2 . $err2);
+        t_same("-e\n-o\n", file_get_contents($s2 . '/autoload.log'), 'map: -e, then -o');
+        [$x3, , $err3] = t_xne(['rollback', '--root=' . $root2, '--json'], $env2);
+        t_same(0, $x3, $err3);
+        t_same("-e\n-o\n-e\n-o\n", file_get_contents($s2 . '/autoload.log'), 'the rollback rebuilds it against the old kernel');
+    },
     'a protected file the release carries and the site changed is no health failure' => static function (): void {
-        // kracker.org (2026-11-29): the release carries settings/siteaccess/mysite and plain/site.ini.append, the site
+        // a hosted install (2026-11-29): the release carries settings/siteaccess/mysite and plain/site.ini.append, the site
         // has its own (protected, never written); the target's manifest lists them, so the manifest check counted
         // them as changed kernel files and an upgrade by file patch would have rolled back
         $s = t_scratch('protecthealth');
@@ -309,7 +330,7 @@ return [
         t_true(is_file($root . '/kernel/new.php'));
     },
     'Keep[] in the install\'s xne.ini: the site\'s own kernel files are never written and pass the health check' => static function (): void {
-        // kracker.org (2026-11-29) carries patches of its own in kernel files the release changes (runcronjobs.php,
+        // a hosted install (2026-11-29) carries patches of its own in kernel files the release changes (runcronjobs.php,
         // ezini.php) and its own robots.txt and favicon.ico: listed in Keep[], they stay the site's
         [$s, $rel, $env] = t_world('keepown');
         $root = t_install_from($rel, 'v6.0.14', $s . '/site', '6.0.14');

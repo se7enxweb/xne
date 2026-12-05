@@ -29,7 +29,44 @@ final class Mysql extends Driver
                 $dsn .= ';port=' . (int) $this->s['port'];
             }
         }
-        return new \PDO($dsn, (string) ($this->s['user'] ?? ''), (string) ($this->s['password'] ?? ''), [\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => false]);
+        $pdo = new \PDO($dsn, (string) ($this->s['user'] ?? ''), (string) ($this->s['password'] ?? ''), [\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => false]);
+        // xne's own session (dump, restore, verify) must not be cut by a server-wide statement limit: the sites
+        // MariaDB of the 7x cluster has max_statement_time=30, and the dump of a large table is one long SELECT
+        // (share.exponential.earth, 2026-12-03: SQLSTATE 1969 while backing up ze_share)
+        try {
+            $version = (string) $pdo->query('SELECT VERSION()')->fetchColumn();
+            foreach (self::unlimitedSessionStatements($version) as $sql) {
+                try {
+                    $pdo->exec($sql);
+                } catch (\PDOException $e) {
+                    // a server (or proxy) that refuses the variable keeps its limit; the statement that hits it fails as before
+                }
+            }
+        } catch (\PDOException $e) {
+        }
+        return $pdo;
+    }
+
+    /**
+     * The statements that lift the per-statement time limit of this session: MariaDB (10.1+) max_statement_time,
+     * MySQL (5.7.8+) max_execution_time, which limits SELECT statements only. Nothing for older servers.
+     *
+     * @return string[]
+     */
+    public static function unlimitedSessionStatements(string $serverVersion): array
+    {
+        if (stripos($serverVersion, 'mariadb') !== false) {
+            return version_compare(self::numericVersion($serverVersion), '10.1.1', '>=') ? ['SET SESSION max_statement_time=0'] : [];
+        }
+        $v = self::numericVersion($serverVersion);
+        return $v !== '' && version_compare($v, '5.7.8', '>=') ? ['SET SESSION max_execution_time=0'] : [];
+    }
+
+    private static function numericVersion(string $serverVersion): string
+    {
+        // "5.5.5-10.11.6-MariaDB-log" (a replication prefix before MariaDB 11) or "10.11.6-MariaDB" or "8.0.36"
+        $s = preg_replace('/^5\.5\.5-/', '', $serverVersion);
+        return preg_match('/^(\d+\.\d+\.\d+)/', (string) $s, $m) ? $m[1] : '';
     }
 
     public function quoteIdent(string $name): string

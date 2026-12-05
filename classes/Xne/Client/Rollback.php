@@ -196,8 +196,20 @@ final class Rollback
             }
         };
         $followed = array_flip(array_map('strval', (array) ($b['files']['followed'] ?? [])));
-        // a git install's own files (skip-worktree) and the untracked files git started to track come back from the backup
-        $gitFiles = $isGit ? array_flip(array_map('strval', array_merge((array) ($b['git']['keep_own'] ?? []), (array) ($b['git']['untracked_same'] ?? [])))) : [];
+        // a git install's own files (skip-worktree), the untracked files git started to track and the changed tracked
+        // files the upgrade put back to HEAD (upstream copies, edits kept aside) come back from the backup
+        $gitFiles = $isGit ? array_flip(array_map('strval', array_merge((array) ($b['git']['keep_own'] ?? []), (array) ($b['git']['untracked_same'] ?? []),
+            (array) ($b['git']['normalize'] ?? [])))) : [];
+        // tracked files that were missing before the upgrade: git restored them, the rollback takes them away again
+        if ($isGit) {
+            foreach ((array) ($b['git']['absent'] ?? []) as $p) {
+                $p = (string) $p;
+                if (Fs::safeRel($p) && (is_link($root . '/' . $p) || file_exists($root . '/' . $p))) {
+                    Guard::guardedMoveAside($root, $p, $aside);
+                    $done['moved_aside'][] = $p;
+                }
+            }
+        }
         // a followed link the upgrade replaced or removed is made again (backups since 0.3.0.18 record where it pointed);
         // what stands in its place is moved aside into the backup first
         $linkTargets = (array) ($b['files']['link_targets'] ?? []);
@@ -297,6 +309,16 @@ final class Rollback
             }
         } catch (XneException $e) {
             $done['finish_warning'] = $e->getMessage();
+        }
+        if ($this->cfg->get('restart') === 'auto') {
+            // the processes that served the upgraded tree for a while hold its classes: reload them on the old tree too
+            try {
+                foreach (Serve::restart($this->cfg, $this->root, $this->progress, array_map('strval', (array) ($b['held'] ?? []))) as $x) {
+                    $done['finish'][] = 'restart: ' . $x;
+                }
+            } catch (XneException $e) {
+                $done['finish_warning'] = trim(($done['finish_warning'] ?? '') . ' ' . $e->getMessage());
+            }
         }
         return $done;
     }

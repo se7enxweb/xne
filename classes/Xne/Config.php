@@ -43,6 +43,27 @@ final class Config
         // the site's own kernel files (a kept patch, robots.txt, favicon.ico) are never written, on top of protect; an
         // install names them in settings/override/xne.ini.append.php [NetworkSettings] Keep[]
         'keep' => '',
+        // git installs: own (the checkout's own commits are merged with the target when they change only git_own_paths) | never
+        'git_merge' => 'own',
+        // the paths the checkout's own commits may change (the kernel's migration run records)
+        'git_own_paths' => 'migrations/runs/,migrations/status/',
+        // a local edit the target changes: block (refuse the upgrade) | aside (kept aside in the backup, replaced, listed)
+        'git_local_edits' => 'block',
+        // who the merge commit of git_merge=own is by
+        'git_identity' => 'xne <xne@localhost>',
+        // after the caches: none | auto (graceful reload of the Plesk PHP-FPM that serves the install, restart of every
+        // vcc Velocity site that serves it, each waited for)
+        'restart' => 'none',
+        // the install's console commands run after the restart, before the health check (comma list, e.g. "exp:help index")
+        'after_console' => '',
+        // give root-owned files of the install (var/ left out) to its owner after the files step: auto | none
+        'owner_fix' => 'auto',
+        // the commands restart=auto runs ('' = found on the PATH)
+        // restart=auto: none (default; vcc restart only, its front hands the restart's seconds to Apache) | fallback
+        // (vcc fallback before the files, vcc enable after the restart: enable converges every vcc site of the node)
+        'restart_hold' => 'none',
+        'systemctl_cmd' => '',
+        'vcc_cmd' => '',
         'cache_tags' => 'ini,template,content',
         'index_ttl' => '3600',
         'timeout' => '3600',
@@ -65,6 +86,8 @@ final class Config
         'Channel' => 'channel', 'Method' => 'method', 'Maintenance' => 'maintenance', 'MaintenanceUntil' => 'maintenance_until',
         'BackupKeep' => 'backup_keep', 'Finish' => 'finish', 'DatabaseUpgrade' => 'db_upgrade', 'DatabaseRestore' => 'db_restore', 'Libraries' => 'libraries',
         'HealthURL' => 'health_url', 'Sources' => 'sources', 'RunAs' => 'run_as', 'PHP' => 'php', 'Composer' => 'composer', 'CacheTags' => 'cache_tags', 'NetworkURL' => 'network_url', 'ReportLevel' => 'report_level', 'Notify' => 'notify', 'Keep' => 'keep',
+        'GitMerge' => 'git_merge', 'GitOwnPaths' => 'git_own_paths', 'GitLocalEdits' => 'git_local_edits', 'GitIdentity' => 'git_identity',
+        'Restart' => 'restart', 'AfterConsole' => 'after_console', 'OwnerFix' => 'owner_fix',
     ];
 
     /** @var array<string,string> */

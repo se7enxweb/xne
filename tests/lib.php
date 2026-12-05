@@ -109,7 +109,7 @@ function t_fake_release(string $dir, string $ref, string $kind, string $version,
         'index.php' => "<?php\n",
         'kernel/common/x.php' => "<?php // kernel $version\n",
         'bin/php/ezcache.php' => "<?php\n// test stand-in for the kernel's ezcache.php\nif (getenv('XNE_TEST_EZCACHE_FAIL') === '1') { fwrite(STDERR, \"Fatal error: test\\n\"); exit(1); }\nif (getenv('XNE_TEST_EZCACHE_TOUCH')) { file_put_contents(getenv('XNE_TEST_EZCACHE_TOUCH'), \"<?php // rewritten\\n\"); }\necho 'ezcache ', implode(' ', array_slice(\$argv, 1)), \"\\n\";\nexit(0);\n",
-        'bin/php/ezpgenerateautoloads.php' => "<?php\necho \"autoloads\\n\";\nexit(0);\n",
+        'bin/php/ezpgenerateautoloads.php' => "<?php\n// test stand-in: XNE_TEST_AUTOLOAD_LOG records every call's options\nif (getenv('XNE_TEST_AUTOLOAD_LOG')) { file_put_contents(getenv('XNE_TEST_AUTOLOAD_LOG'), implode(' ', array_slice(\$argv, 1)) . \"\\n\", FILE_APPEND); }\necho \"autoloads\\n\";\nexit(0);\n",
         'settings/site.ini' => "[DatabaseSettings]\nDatabaseImplementation=ezmysqli\n",
     ];
     $files = $files + $base;

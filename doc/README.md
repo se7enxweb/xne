@@ -7,6 +7,7 @@ Last verified: 2026-11-26 (xne 0.3.0.1)
 | [AI.md](AI.md) | AI assistants | the rule (never script an upgrade by hand; use xne), the commands, reading `--json`, safety rules |
 | [cli.md](cli.md) | everyone | every command and option (the exact `xne help` text, checked by a test), exit codes, settings, the `--json` shape |
 | [upgrade-guide.md](upgrade-guide.md) | administrators | an upgrade step by step: check, plan, dry run, upgrade, what to do after |
+| [legacy-guide.md](legacy-guide.md) / [legacy-guide.de.md](legacy-guide.de.md) | administrators | older installs to 6.0.15: Exponential 6.0.x, eZ Publish 4.x, 5.x legacy-only and 5.x hybrid; extensions, settings, compatibility table, troubleshooting (English, Deutsch) |
 | [multi-install-guide.md](multi-install-guide.md) | administrators | many installs on one server: the overview, planning all, upgrading one at a time, shared folders, per-install settings |
 | [windows-guide.md](windows-guide.md) | administrators | Windows: install, PHP, launchers, paths, IIS, Apache (XAMPP, WampServer), scheduled task, known limits |
 | [rollback-guide.md](rollback-guide.md) | administrators | going back: automatic rollback, `xne rollback`, by git tag, by hand from a backup |
@@ -16,6 +17,7 @@ Last verified: 2026-11-26 (xne 0.3.0.1)
 | [engines.md](engines.md) | everyone | the database engines: MySQL/MariaDB, PostgreSQL, SQLite, MongoDB, Oracle; backup, upgrade and rollback of each |
 | [server.md](server.md) | operators | phase 2: the API v1, install keys, check, report and notifications, the GitLab release mirror |
 | [design.md](design.md) | everyone | the design and the owner's decisions (a copy) |
+| [legacy-upgrades.md](legacy-upgrades.md) | everyone | design: upgrades from every 6.0.x, eZ Publish 4.x, 5.x legacy-only and 5.x hybrid installs (the `migrate` method, the historical chain, settings, extensions, fixtures) |
 
 The package [README](../README.md) has the layout and the phase status.
 

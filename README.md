@@ -251,10 +251,40 @@ What xne never does:
 
 ## Versioning
 
-Four positions, `X.Y.Z.N`: currently **0.3.0.24** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
-result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.24 -> 0.3.0.25. Tags are permanent:
+Four positions, `X.Y.Z.N`: currently **0.3.0.29** (`App::VERSION`, the `VERSION` file, `xne version`, every `--json`
+result and `GET /api/v1/status`). Only the last position counts on: 0.3.0.29 -> 0.3.0.30. Tags are permanent:
 a published version is never moved or re-cut; a fix is always the next version.
 
+- **0.3.0.29** (2026-12-04): the git method takes a checkout that drifted (doc/upgrade-guide.md, "A git checkout
+  that drifted"): the checkout's own migration-record commits are merged with the target (`git_merge=own`), tracked
+  files that differ from HEAD are sorted by content (the target's, another upstream version, or the site's own edit),
+  upstream copies are brought in line, the site's own edits stay, are kept (`Keep[]`) or kept aside
+  (`git_local_edits=aside`), and untracked upstream copies wait in the backup; a rollback gives back the exact tree.
+  A git install whose HEAD already contains the target is up to date (no backup). New: `restart=auto` (graceful
+  reload of the Plesk PHP-FPM that serves the install, `vcc restart` of its Velocity sites), `after_console`
+  (console commands before the health check), `owner_fix=auto` (root-owned files back to the owner). The untracked
+  file check reads all hashes in one git call (the plan of a checkout with 661 such files took six minutes).
+
+- **0.3.0.28** (2026-12-03): ezsystems/ezpublish-legacy-installer is a retired kernel library (replaced by
+  se7enxweb/exponential-legacy-installer), and the plugin of every package that goes in the update is set to false in
+  `config.allow-plugins`. Allowed, the old installer loaded its `eZ\Publish\Composer\LegacyInstaller` from vendor/
+  at start, the new installer reused that class, and every exponential-extension package failed to install.
+
+- **0.3.0.27** (2026-12-03): the composer.json xne writes keeps the install's `config.allow-plugins` entries for
+  every plugin the release does not name (the release decides its own). Composer refuses to start while a plugin in
+  vendor/ is not allowed, even one the update removes: the libraries stage of share.exponential.earth stopped on
+  ezsystems/ezpublish-legacy-installer.
+
+- **0.3.0.26** (2026-12-03): xne's own MySQL/MariaDB session (dump, restore, verify) lifts the server's
+  per-statement time limit: `SET SESSION max_statement_time=0` on MariaDB 10.1.1+, `max_execution_time=0` on
+  MySQL 5.7.8+, nothing on older servers; a refusal keeps the limit. A server-wide `max_statement_time=30` had cut
+  the dump of a large table (SQLSTATE 1969). The kernel's own upgrade steps connect with the site's settings and
+  are not covered.
+
+- **0.3.0.25** (2026-12-03): the finish step (and a rollback) rebuilds the kernel override map
+  `var/autoload/ezp_override.php` with `ezpgenerateautoloads.php -o` when the install has one; `-e` never wrote it,
+  so with `EZP_AUTOLOAD_ALLOW_KERNEL_OVERRIDE` on, the old kernel's map kept stale extension copies of kernel classes
+  in front of the new release's (trap `kernel-overrides`, doc/traps.md).
 - **0.3.0.24** (2026-11-29): a site keeps files of its own through a file patch with `Keep[]` in its
   `settings/override/xne.ini.append.php` (never written, no local edit, no health difference); the health check no
   longer counts protected files or shared files left alone (`--shared=skip`) as changed kernel files, which rolled a

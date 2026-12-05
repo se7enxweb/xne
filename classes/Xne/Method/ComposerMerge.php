@@ -91,9 +91,10 @@ final class ComposerMerge
     /**
      * Kernel libraries a release replaced (the releases themselves are permanent and cannot say so): a site
      * requirement matching one of these goes when the release does not list it. zetacomponents/* became
-     * se7enxweb/expcomponents-* in 6.0.x.
+     * se7enxweb/expcomponents-* in 6.0.x; ezsystems/ezpublish-legacy-installer became
+     * se7enxweb/exponential-legacy-installer (both declare eZ\Publish\Composer\LegacyInstaller, so both cannot run).
      */
-    public const RETIRED_KERNEL_LIBRARIES = ['zetacomponents/*'];
+    public const RETIRED_KERNEL_LIBRARIES = ['zetacomponents/*', 'ezsystems/ezpublish-legacy-installer'];
 
     /**
      * @param array<string,mixed> $install the install's composer.json
@@ -144,6 +145,14 @@ final class ComposerMerge
             $kept[$name] = (string) $req[$name];
         }
         $json['require'] = $req;
+        $goingPlugins = [];
+        foreach ($dropped as $name) {
+            $t = (string) ($byName[strtolower($name)]['type'] ?? '');
+            if ($t === 'composer-plugin' || $t === 'composer-installer' || isset($install['config']['allow-plugins'][$name])) {
+                $goingPlugins[] = $name;
+            }
+        }
+        $json = self::mergeAllowPlugins($json, $install, $goingPlugins);
         $added = [];
         $changed = [];
         foreach ($req as $name => $c) {
@@ -164,6 +173,46 @@ final class ComposerMerge
         }
         return ['json' => $json, 'kept' => $kept, 'dropped' => $dropped, 'added' => $added, 'changed' => $changed,
             'update' => array_values(array_unique($all))];
+    }
+
+    /**
+     * config.allow-plugins: the release's decisions, plus the install's for every plugin the release does not name.
+     * Composer refuses to start when a plugin installed in vendor/ is not allowed, even one the update is about to
+     * remove: share.exponential.earth (2026-12-03) allowed ezsystems/ezpublish-legacy-installer, the merged file
+     * carried only the release's list, and the libraries stage stopped with "contains a Composer plugin which is
+     * blocked by your allow-plugins config". A boolean on the release's side stays as it is.
+     * A plugin of a package that goes in this update ($going) is set to false: allowed, Composer loads it from
+     * vendor/ at start, and a retired plugin that declares the same classes as the release's (the old
+     * ezsystems/ezpublish-legacy-installer and se7enxweb/exponential-legacy-installer both declare
+     * eZ\Publish\Composer\LegacyInstaller) keeps its old class in the process: the new installer then failed on
+     * every exponential-extension package ("Installer only supports ezpublish-legacy and ezpublish-legacy-extension").
+     * Disabled, it is never loaded, and Composer removes it.
+     * @param array<string,mixed> $json the merged composer.json @param array<string,mixed> $install
+     * @param list<string> $going packages that leave the install in this update
+     * @return array<string,mixed>
+     */
+    public static function mergeAllowPlugins(array $json, array $install, array $going = []): array
+    {
+        $mine = $install['config']['allow-plugins'] ?? null;
+        $theirs = $json['config']['allow-plugins'] ?? [];
+        if (!is_array($theirs) || ((!is_array($mine) || $mine === []) && $going === [])) {
+            return $json;
+        }
+        $release = $theirs;
+        foreach (is_array($mine) ? $mine : [] as $name => $allowed) {
+            if (!array_key_exists($name, $release)) {
+                $theirs[$name] = $allowed;
+            }
+        }
+        foreach ($going as $name) {
+            if (!array_key_exists($name, $release) && strpos($name, '*') === false) {
+                $theirs[$name] = false;
+            }
+        }
+        $config = isset($json['config']) && is_array($json['config']) ? $json['config'] : [];
+        $config['allow-plugins'] = $theirs;
+        $json['config'] = $config;
+        return $json;
     }
 
     /**

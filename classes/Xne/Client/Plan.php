@@ -37,8 +37,12 @@ final class Plan
      */
     public static function make(Config $cfg, string $root, array $opt, ?callable $progress = null): self
     {
-        $p = new self();
         $det = Detect::run($root);
+        if (Product::migrates((string) ($det['product']['id'] ?? Product::EXPONENTIAL))) {
+            // eZ Publish 3.10 / 4.x / 5.x: a new tree, the historical chain, a swap (doc/legacy-upgrades.md)
+            return Migrate::plan($cfg, $det, $opt, $progress);
+        }
+        $p = new self();
         $p->detect = $det;
         $current = (string) $det['version'];
         $channel = $opt['channel'] ?? $cfg->get('channel');
@@ -128,21 +132,28 @@ final class Plan
             if (!($det['git']['available'] ?? false)) {
                 $d['blocked'][] = 'git is not installed: use --method=filepatch';
             } else {
-                $problems = $g->check((string) $rel->meta['sha']);
-                foreach ($problems as $x) {
-                    $d['blocked'][] = 'git: ' . $x;
-                }
-                $files = $g->has((string) $rel->meta['sha']) ? $g->changed((string) $rel->meta['sha']) : [];
-                $d['git']['target_present'] = $g->has((string) $rel->meta['sha']);
-                // the site's own files (skip-worktree) stay the site's across the move; untracked files the target
-                // tracks are moved into the backup when they are already the target's, else the plan is blocked
+                $sha = (string) $rel->meta['sha'];
+                $files = $g->has($sha) ? $g->changed($sha) : [];
+                $d['git']['target_present'] = $g->has($sha);
+                // the site's own files (skip-worktree) stay the site's across the move; the checkout's own commits are
+                // merged when they change only its own paths; files that differ from HEAD are sorted by content
+                // (Git::analyse): upstream copies are brought in line, the site's own edits stay or are kept
                 $d['git']['skip_worktree'] = $g->skipWorktree();
                 if ($d['git']['target_present']) {
-                    $d['git']['kept_own'] = $g->keptOwn((string) $rel->meta['sha']);
-                    $coll = $g->untrackedCollisions((string) $rel->meta['sha']);
-                    $d['git']['untracked_same'] = $coll['same'];
-                    foreach (array_slice($coll['differ'], 0, 10) as $x) {
-                        $d['blocked'][] = "git: the untracked file $x is tracked by the target with other content: move it out of the install or commit it";
+                    $d['git']['kept_own'] = $g->keptOwn($sha);
+                    $a = $g->analyse($sha, Git::options($cfg));
+                    foreach (array_slice($a['problems'], 0, 12) as $x) {
+                        $d['blocked'][] = 'git: ' . $x;
+                    }
+                    $d['git']['untracked_same'] = $a['untracked_aside'];
+                    $d['git']['merge'] = $a['merge'];
+                    $d['git']['own_commit_paths'] = count($a['own_commit_paths']);
+                    $d['git']['dirty'] = ['target' => count($a['dirty']['target']), 'upstream' => count($a['dirty']['upstream']), 'local' => count($a['dirty']['local'])];
+                    $d['git']['untracked'] = ['same' => count($a['untracked']['same']), 'stale' => count($a['untracked']['stale']), 'differ' => count($a['untracked']['differ'])];
+                    $d['git']['local'] = ['keep' => $a['keep'], 'left' => $a['left'], 'aside' => $a['aside']];
+                    if ($g->isAncestor($sha, 'HEAD') && $a['normalize'] === [] && $a['untracked_aside'] === []) {
+                        // the checkout already contains the target (main moved nothing, or the merge of the last run)
+                        $d['up_to_date'] = true;
                     }
                 }
                 $d['git']['changed'] = count($files);
@@ -276,6 +287,13 @@ final class Plan
 
         // traps
         $traps = self::withSharedChoice(Traps::run($det, $diff, $tree), (string) ($opt['shared'] ?? ''));
+        if ($method === 'filepatch' && $det['install_type'] === 'git') {
+            // doc.exponential.earth, 2026-11-30: five file patches of main over its git checkout wrote some 6,100
+            // files and left HEAD where it was; every later git step saw them as local changes and refused
+            $traps[] = ['id' => 'filepatch-on-git', 'level' => 'block',
+                'message' => 'the install is a git checkout: a file patch writes the release\'s files and leaves HEAD where it is, so git sees every written file as a local change from then on',
+                'fix' => 'use the git method (the default for a checkout; since 0.3.0.29 it takes drifted files and the checkout\'s own commits), or --accept=filepatch-on-git when the checkout is to be given up'];
+        }
         // the PHP extensions the target requires (its composer.json and every package of its composer.lock), checked
         // against that PHP now: Composer would refuse them half way through the upgrade
         $ext = PhpExtensions::check($tree, $php['binary']);
@@ -296,7 +314,9 @@ final class Plan
         if ($cfg->get('maintenance') === 'page') {
             $steps[] = 'maintenance on (503 page, admins can sign in)';
         }
-        $steps[] = $method === 'git' ? 'git fast-forward to ' . substr((string) $rel->meta['sha'], 0, 12) : 'file patch (' . ($diff === null ? 0 : count($diff['add']) + count($diff['update']) + count($diff['local_edits'])) . ' written, ' . ($diff === null ? 0 : count($diff['remove'])) . ' retired)';
+        $steps[] = $method === 'git' ? (!empty($d['git']['merge']) ? 'git merge of ' : 'git fast-forward to ') . substr((string) $rel->meta['sha'], 0, 12)
+            . (!empty($d['git']['dirty']) && array_sum($d['git']['dirty']) > 0 ? ' (' . ($d['git']['dirty']['target'] + $d['git']['dirty']['upstream']) . ' copied-in upstream file(s) brought in line, '
+                . count($d['git']['local']['keep']) . ' kept, ' . count($d['git']['local']['left']) . ' left, ' . count($d['git']['local']['aside']) . ' kept aside)' : '') : 'file patch (' . ($diff === null ? 0 : count($diff['add']) + count($diff['update']) + count($diff['local_edits'])) . ' written, ' . ($diff === null ? 0 : count($diff['remove'])) . ' retired)';
         if ($dbMode === 'kernel') {
             $steps[] = 'kernel exp:upgrade' . ($php['binary'] !== null ? ' with ' . $php['binary'] : '') . ': ' . implode(', ', $db['stages']);
         } elseif ($dbMode === 'sql') {

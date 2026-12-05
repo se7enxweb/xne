@@ -99,33 +99,52 @@ final class Apply
         $git = $method === 'git' ? new Git($this->root) : null;
         $keepOwn = [];
         $untrackedSame = [];
+        $ga = null;
+        $normalize = [];
+        $absent = [];
+        $normalizeArchived = [];
 
         if ($git !== null) {
             $this->say('git: fetching ' . substr($sha, 0, 12));
             $url = $plan->source !== null && $plan->source->name() === 'github' ? 'https://github.com/' . $this->cfg->get('github_repo') . '.git' : '';
             $git->fetch($sha, (string) $d['target']['ref'], $url);
-            foreach ($git->check($sha) as $x) {
-                throw XneException::refused('git: ' . $x);
+            $this->say('git: sorting the checkout\'s own commits and changed files');
+            $ga = $git->analyse($sha, Git::options($this->cfg));
+            if ($ga['problems'] !== []) {
+                throw XneException::refused("git:\n  - " . implode("\n  - ", array_slice($ga['problems'], 0, 12)));
+            }
+            if ($git->isAncestor($sha, 'HEAD') && $ga['normalize'] === [] && $ga['untracked_aside'] === []) {
+                // the target is in the checkout already (fetched only now): nothing to do, no backup
+                flock($lock, LOCK_UN);
+                $res['ok'] = true;
+                $res['up_to_date'] = true;
+                $res['steps'][] = 'the checkout already contains ' . substr($sha, 0, 12);
+                return $res;
             }
             $diff['update'] = $git->changed($sha);
-            // the site's own files (skip-worktree) the move changes stay the site's; untracked files the target
-            // tracks go into the backup when they are already the target's, and refuse the upgrade otherwise
-            $keepOwn = $git->keptOwn($sha);
-            $coll = $git->untrackedCollisions($sha);
-            if ($coll['differ'] !== []) {
-                throw XneException::refused('git: untracked files the target tracks with other content: ' . implode(', ', array_slice($coll['differ'], 0, 10)) . ' (move them out of the install or commit them)');
-            }
-            $untrackedSame = $coll['same'];
-            // every file the site keeps as its own (skip-worktree) is no difference for the health check, not only
-            // the ones this move changes: a site's own file the release leaves alone (a robots.txt, a trimmed design
-            // folder, an .autoloadignore of its own) differs from share/filelist.md5 before and after the move alike
-            $diff['own'] = $git->skipWorktree();
+            // the site's own files (skip-worktree, and the edits Keep[] names) the move changes stay the site's;
+            // untracked files the target adds wait in the backup when they are the target's or an upstream copy
+            $keepOwn = array_values(array_unique(array_merge($git->keptOwn($sha), $ga['keep'])));
+            $untrackedSame = $ga['untracked_aside'];
+            // every file the site keeps as its own (skip-worktree, Keep[], an edit the move leaves alone) is no
+            // difference for the health check, not only the ones this move changes: a site's own file the release
+            // leaves alone (a robots.txt, a trimmed design folder, an .autoloadignore of its own) differs from
+            // share/filelist.md5 before and after the move alike
+            $diff['own'] = array_values(array_unique(array_merge($git->skipWorktree(), $ga['keep'], $ga['left'])));
+            $normalize = $ga['normalize'];
+            $absent = array_values(array_intersect($ga['absent'], $normalize));
+            $normalizeArchived = array_values(array_diff($normalize, $absent));
         }
 
         // backup
         // a git install keeps its old files in git itself (the rollback is git reset --keep); a file patch archives
         // them. The site's own files of a git install and the untracked files git will write are archived too.
-        $changed = $git !== null ? array_merge($keepOwn, $untrackedSame) : array_merge($diff['update'] ?? [], $diff['local_edits'] ?? [], $diff['remove'] ?? []);
+        // So are the tracked files a git install has changed (upstream copies and edits the move puts back to HEAD).
+        $changed = $git !== null ? array_merge($keepOwn, $untrackedSame, $normalizeArchived) : array_merge($diff['update'] ?? [], $diff['local_edits'] ?? [], $diff['remove'] ?? []);
+        if ($ga !== null) {
+            // a git install's own edits the move replaces (git_local_edits=aside): a plain copy in kept/ as for a file patch
+            $diff['local_edits'] = $ga['aside'];
+        }
         if ($method === 'filepatch' && ($opt['shared'] ?? '') === 'write') {
             $changed = array_merge($changed, $diff['shared']);
         }
@@ -136,7 +155,10 @@ final class Apply
         $bk = new Backup($this->cfg, $this->root);
         $info = [
             'from_version' => $d['install']['version'], 'target' => $d['target'], 'method' => $method,
-            'git' => $git !== null ? ['head' => $git->head(), 'branch' => $det['git']['branch'] ?? '', 'keep_own' => $keepOwn, 'untracked_same' => $untrackedSame] : null,
+            // normalize: tracked files that differed from HEAD (put back by the rollback from this backup); absent: those
+            // of them that were missing (the rollback moves aside what git put there)
+            'git' => $git !== null ? ['head' => $git->head(), 'branch' => $det['git']['branch'] ?? '', 'keep_own' => $keepOwn, 'untracked_same' => $untrackedSame,
+                'normalize' => $normalizeArchived, 'absent' => $absent, 'merge' => (bool) ($ga['merge'] ?? false)] : null,
             'maintenance' => $this->cfg->get('maintenance'),
             // the rollback restores files as this user (xne runs as root; a restored file owned by root would make
             // the next detection take root for the install's owner, and the kernel's tools would run as root)
@@ -153,6 +175,8 @@ final class Apply
         $this->checkpoint('backup');
 
         $maintOn = false;
+        // the vcc sites Serve::hold() sent to Apache before the files changed (restart() returns them)
+        $held = [];
         // whether a step that writes the database has started: a rollback before it leaves the database alone (its
         // restore takes locks a live site waits on, and can only give back what is already there)
         $dbTouched = false;
@@ -162,22 +186,43 @@ final class Apply
                 $maintOn = $k->maintenance('on', $this->cfg->get('maintenance_until'));
                 $res['steps'][] = $maintOn ? 'maintenance on' : 'maintenance page not available before the files land';
             }
+            if ($this->cfg->get('restart') === 'auto' && $this->cfg->get('restart_hold') === 'fallback') {
+                // persistent Velocity workers must not mix the old and the new tree: Apache serves meanwhile. Off by
+                // default: returning a site with "vcc enable" converges every vcc site of the node through Plesk
+                // (web, 2026-12-04: over 45 minutes under vcc's node lock, blocking every other vcc action)
+                $hold = Serve::hold($this->cfg, $this->root, $this->progress);
+                $held = $hold['held'];
+                $b = $bk->setState($b, 'applying', ['held' => $held]);
+                foreach ($hold['steps'] as $x) {
+                    $res['steps'][] = 'hold: ' . $x;
+                }
+            }
 
             // files
             if ($git !== null) {
-                $this->say('git: fast-forward to ' . substr($sha, 0, 12));
+                $merge = (bool) $ga['merge'];
+                $this->say('git: ' . ($merge ? 'merge of ' : 'fast-forward to ') . substr($sha, 0, 12) . ($normalize !== [] ? ', ' . count($normalize) . ' changed file(s) put back to HEAD first' : ''));
                 try {
-                    $git->fastForward($sha, $keepOwn, $untrackedSame, (string) $b['dir']);
+                    $git->move($sha, $keepOwn, $untrackedSame, $normalize, (string) $b['dir'], $merge, $this->cfg->get('git_identity'));
                 } finally {
                     // root's git leaves .git/index and the files it wrote owned by root: give them to the owner
-                    $git->giveBack((int) $owner['uid'], (int) $owner['gid'], array_merge($diff['update'], $keepOwn));
+                    $git->giveBack((int) $owner['uid'], (int) $owner['gid'], array_merge($diff['update'], $keepOwn, $normalize));
                 }
-                $res['steps'][] = 'git fast-forward ' . substr((string) $b['git']['head'], 0, 12) . '..' . substr($sha, 0, 12);
+                $res['steps'][] = ($merge ? 'git merge ' . substr($sha, 0, 12) . ' into ' . substr((string) $b['git']['head'], 0, 12) . ' (the checkout\'s own commits kept: '
+                    . count($ga['own_commit_paths']) . ' file(s) under ' . implode(', ', $this->cfg->list('git_own_paths')) . ')'
+                    : 'git fast-forward ' . substr((string) $b['git']['head'], 0, 12) . '..' . substr($sha, 0, 12));
+                if ($normalize !== []) {
+                    $res['steps'][] = count($ga['dirty']['target']) . ' changed file(s) already the target\'s and ' . count($ga['dirty']['upstream'])
+                        . ' copies of other upstream versions put back and moved with git (copies in the backup)' . ($ga['aside'] !== [] ? '; ' . count($ga['aside']) . ' own edit(s) kept aside' : '');
+                }
+                if ($ga['left'] !== []) {
+                    $res['steps'][] = "the site's own edits the target leaves alone stay as they are: " . implode(', ', array_slice($ga['left'], 0, 20)) . (count($ga['left']) > 20 ? ', ...' : '');
+                }
                 if ($keepOwn !== []) {
-                    $res['steps'][] = "the site's own files kept (skip-worktree): " . implode(', ', $keepOwn);
+                    $res['steps'][] = "the site's own files kept (skip-worktree): " . implode(', ', array_slice($keepOwn, 0, 20)) . (count($keepOwn) > 20 ? ', ...' : '');
                 }
                 if ($untrackedSame !== []) {
-                    $res['steps'][] = 'untracked files already the target\'s, now tracked: ' . implode(', ', $untrackedSame);
+                    $res['steps'][] = count($untrackedSame) . ' untracked file(s) the target adds (its own content or an upstream copy) moved into the backup, now tracked';
                 }
             } else {
                 $this->say('files: writing ' . (count($diff['add']) + count($diff['update']) + count($diff['local_edits'])) . ', retiring ' . count($diff['remove']));
@@ -187,6 +232,13 @@ final class Apply
                 $applied['written'] = $r['written'];
                 $applied['removed'] = $r['removed'];
                 $res['steps'][] = "files: {$r['written']} written, {$r['removed']} retired, " . count($diff['local_edits']) . ' local edit(s) kept aside';
+            }
+            if ($this->cfg->get('owner_fix') !== 'none') {
+                // root-owned files of the install (a git or cache command run as root earlier) back to the owner
+                $of = Owner::fix($this->root, (int) $owner['uid'], (int) $owner['gid']);
+                if ($of['fixed'] > 0) {
+                    $res['steps'][] = $of['fixed'] . ' root-owned entr' . ($of['fixed'] === 1 ? 'y' : 'ies') . ' given back to ' . $owner['user'] . ' (e.g. ' . implode(', ', array_slice($of['examples'], 0, 5)) . ')';
+                }
             }
             $b = $bk->setState($b, 'applying', ['applied' => $applied]);
             $this->checkpoint('files');
@@ -274,6 +326,19 @@ final class Apply
             if ($this->cfg->get('finish') === 'velocity') {
                 $k->velocityDeploy();
                 $res['steps'][] = 'exp:velocity deploy';
+            }
+            if ($this->cfg->get('restart') === 'auto') {
+                foreach (Serve::restart($this->cfg, $this->root, $this->progress, $held) as $x) {
+                    $res['steps'][] = 'restart: ' . $x;
+                }
+            }
+            foreach ($this->cfg->list('after_console') as $cmd) {
+                $this->say("after: bin/php/console $cmd");
+                $r = $k->run('bin/php/console', preg_split('/\s+/', trim($cmd)) ?: [], false);
+                if ($r['exit'] !== 0) {
+                    throw new XneException("after: bin/php/console $cmd failed (exit {$r['exit']}): " . trim(substr($r['err'] . ' ' . $r['out'], -400)));
+                }
+                $res['steps'][] = "after: bin/php/console $cmd";
             }
             $this->checkpoint('finish');
 

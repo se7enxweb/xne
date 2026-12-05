@@ -59,6 +59,32 @@ PHP;
 }
 
 return [
+    'merge: config.allow-plugins keeps the install\'s plugins the release does not name; the release decides its own' => static function (): void {
+        // share.exponential.earth (2026-12-03): ezsystems/ezpublish-legacy-installer, allowed by the site, still in vendor/,
+        // was blocked by the release's list and Composer refused the whole libraries stage
+        // ... and, allowed, it kept its eZ\Publish\Composer\LegacyInstaller in the process: the release's installer then
+        // failed on every exponential-extension package. It is retired, so it goes and its plugin is disabled.
+        $install = ['require' => ['ezsystems/ezpublish-legacy-installer' => '*', 'site/plugin' => '^1', 'site/lib' => '^2'],
+            'config' => ['allow-plugins' => ['ezsystems/ezpublish-legacy-installer' => true, 'se7enxweb/exponential-legacy-installer' => false, 'site/plugin' => true]]];
+        $target = ['require' => ['se7enxweb/exponential-legacy-installer' => '^2.0'], 'config' => ['sort-packages' => true,
+            'allow-plugins' => ['se7enxweb/exponential-legacy-installer' => true, 'php-http/discovery' => true]]];
+        $locked = [['name' => 'ezsystems/ezpublish-legacy-installer', 'version' => 'v1.0.0', 'type' => 'composer-plugin'],
+            ['name' => 'site/plugin', 'version' => '1.2.0', 'type' => 'composer-plugin'], ['name' => 'site/lib', 'version' => '2.0.0', 'type' => 'library']];
+        $m = ComposerMerge::merge($install, $target, $locked);
+        t_true(in_array('ezsystems/ezpublish-legacy-installer', $m['dropped'], true), 'the old installer is retired');
+        t_same(['se7enxweb/exponential-legacy-installer' => true, 'php-http/discovery' => true,
+            'ezsystems/ezpublish-legacy-installer' => false, 'site/plugin' => true], $m['json']['config']['allow-plugins']);
+        t_same(true, $m['json']['config']['sort-packages'], 'the rest of the release config stays');
+        // a site plugin the person drops is disabled too; a dropped library gets no entry
+        $m2 = ComposerMerge::merge($install, $target, $locked, ['site/*']);
+        t_same(false, $m2['json']['config']['allow-plugins']['site/plugin']);
+        t_true(!isset($m2['json']['config']['allow-plugins']['site/lib']));
+        // the release's boolean stays; an install without a list changes nothing
+        t_same(true, ComposerMerge::mergeAllowPlugins(['config' => ['allow-plugins' => true]], $install)['config']['allow-plugins']);
+        t_same($target, ComposerMerge::mergeAllowPlugins($target, ['require' => []]));
+        // a release without config gets the install's list
+        t_same(['site/plugin' => false], ComposerMerge::mergeAllowPlugins(['require' => []], ['config' => ['allow-plugins' => ['site/plugin' => false]]])['config']['allow-plugins']);
+    },
     'merge: the release composer.json, every installed site package it does not list kept, retired kernel libraries gone' => static function (): void {
         $install = ['name' => 'se7enxweb/exponential', 'require' => ['php' => '>=7.4', 'a/lib' => '~1.0', 'site/ext' => '^2', 'zetacomponents/base' => '~1.9',
             'same/x' => '~1', 'stripe/stripe-php' => '^14.7', 'gone/never' => '~6.0.18', 'old/replaced' => '^1', 'old/marked' => '^3']];

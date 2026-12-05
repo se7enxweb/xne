@@ -82,6 +82,43 @@ Read:
   gives them back (a composer file behind a link through that link) and moves out what was installed.
 - **blocked**: anything here refuses the upgrade.
 
+### A git checkout that drifted (since 0.3.0.29)
+
+A git install (`method=git`) is moved with git: a fast-forward to the target commit, and the rollback is
+`git reset --keep` plus the backup. Before 0.3.0.29 xne refused any checkout that was not clean and exactly behind
+its target. doc.exponential.earth (2026-12-04) was all of these at once, and every update by hand broke something:
+
+| What the checkout had | What xne does now | Plan field |
+|---|---|---|
+| commits of its own: the kernel's migration run records (`migrations/runs/`, `migrations/status/`) | merged with the target in a merge commit by `git_identity` (`git_merge=own`); own commits that change any other file still refuse | `git.merge`, `git.own_commit_paths` |
+| tracked files whose content is the target's | put back to HEAD (copy in the backup) and moved with git: they end as the target's | `git.dirty.target` |
+| tracked files whose content is another upstream version (code copied over the checkout outside git, older or newer than HEAD; also files only staged with `git add`) | the same: upstream copies are no edits | `git.dirty.upstream` |
+| the site's own edits (content no upstream commit ever had) | left as they are when the target does not change the file; kept (skip-worktree) when `Keep[]` names it; kept aside in the backup's `kept/` and replaced with `git_local_edits=aside`; else the plan is blocked and names the file | `git.local.{left,keep,aside}` |
+| untracked files the target adds | moved into the backup when they hold the target's content or an upstream copy, then written by git; another content blocks (or is kept aside with `git_local_edits=aside`) | `git.untracked` |
+| root-owned files (a git or cache command run as root) | given to the install's owner after the files step (`owner_fix=auto`, var/ left out) | step line |
+
+"Upstream" is decided by content: a file's git blob id is looked up among every blob of the target's history. A
+rollback gives back the exact tree: HEAD, the drifted files, the untracked copies, a file that was missing.
+
+When the target is already in HEAD (the main channel moved nothing, or the last run merged it) and nothing has
+drifted, `xne plan` says up to date and `xne upgrade` does nothing (no backup): a nightly timer is cheap.
+
+The settings, per install in `settings/override/xne.ini.append.php`:
+
+```ini
+[NetworkSettings]
+Channel=main
+GitMerge=own
+GitOwnPaths[]=migrations/runs/
+GitOwnPaths[]=migrations/status/
+GitLocalEdits=block
+GitIdentity=7x <support@example.com>
+Keep[]=.autoloadignore
+Restart=auto                 # reload the PHP-FPM that serves it, vcc restart its Velocity sites
+AfterConsole[]=exp:help index
+HealthURL[]=https://www.example.com/
+```
+
 ## 4. The dry run
 
 ```bash
@@ -115,7 +152,14 @@ target.
 2. Merge the local edits listed as `kept aside` (copies in `<backup dir>/kept/`).
 3. Act on every `warn` trap (Valkey cache flush, PHP worker restart on LiteSpeed ...).
 4. When the web server keeps PHP processes with the old classes (PHP-FPM, Velocity, LiteSpeed), reload them. On
-   installs that ask for it (`finish=velocity`), xne runs `exp:velocity deploy` itself.
+   installs that ask for it (`finish=velocity`), xne runs `exp:velocity deploy` itself; with `restart=auto` (since
+   0.3.0.29) it does it itself, before the health check: a graceful reload of the Plesk PHP-FPM whose pool serves
+   the install (`systemctl reload plesk-phpNN-fpm`) and `vcc restart <site>` for every vcc Velocity site of it (the
+   last-server rule is asked; vcc's front hands the restart's seconds to Apache). A rollback does the same on the old
+   tree. `restart_hold=fallback` also sends the sites to Apache before the files change (`vcc fallback`) and returns
+   them with `vcc enable`; it is off by default and must stay off on a node with many vcc sites: `vcc enable`
+   converges every vcc site of the node through Plesk under vcc's node lock (web, 2026-12-04: over 45 minutes,
+   blocking every other vcc action, and it had to be stopped between two sites).
    **Any change of the tree under a running Velocity instance needs a restart of that instance before it serves
    signed-in pages again** — an upgrade, a rollback, and also a `git stash` or a file restore before or after one.
    A persistent worker loads a class the first time it needs it, so workers of an instance that kept running

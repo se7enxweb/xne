@@ -57,6 +57,25 @@ protect=settings/override,settings/siteaccess,var,config.php,config.cluster.php,
 # The site's own files a file patch never writes, on top of protect (comma list); per install rather in
 # settings/override/xne.ini.append.php [NetworkSettings] Keep[].
 keep=
+# Git installs (doc/upgrade-guide.md, "A git checkout that drifted"):
+# own: the checkout's own commits are merged with the target when they change only git_own_paths (the kernel's
+# migration run records) | never: anything but a fast-forward is refused.            INI: GitMerge
+git_merge=own
+git_own_paths=migrations/runs/,migrations/status/
+# A site's own edit (a tracked file whose content is no upstream version) that the target changes:
+# block (refuse) | aside (a copy in the backup's kept/, then replaced, listed as kept aside). INI: GitLocalEdits
+# Keep[] keeps such a file instead (skip-worktree after the move).
+git_local_edits=block
+# Author of the merge commit.                                                         INI: GitIdentity
+git_identity=xne <xne@localhost>
+# After the caches: none | auto (graceful reload of the Plesk PHP-FPM whose pool serves the install, then
+# vcc restart + vcc enable of every vcc Velocity site of it; the sites are sent to Apache with vcc fallback before
+# the files change, and a refused restart leaves them there with a WARNING).        INI: Restart
+restart=none
+# The install's console commands run after the restart, before the health check (comma list). INI: AfterConsole[]
+after_console=
+# Root-owned files of the install (var/ left out) given back to its owner after the files step: auto | none. INI: OwnerFix
+owner_fix=auto
 # Longest run of one kernel tool, in seconds.
 timeout=3600
 
