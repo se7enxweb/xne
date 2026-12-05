@@ -14,7 +14,12 @@ function t_migrate_world(string $name): array
     $rel = $s . '/releases';
     $upgrade = <<<'PHP'
 <?php
-// test stand-in for exp:upgrade: libraries makes vendor/, database records 6.0.15 and adds a table
+// test stand-in for exp:upgrade: like the kernel's it starts only with vendor/autoload.php (the release ships without
+// vendor/, xne's composer install makes it); libraries reads composer.json, database records 6.0.15 and adds a table
+if (!is_file('vendor/autoload.php')) {
+    echo "An unexpected error has occurred. Please contact the webmaster.\n";
+    exit(1);
+}
 $stages = [];
 foreach ($argv as $a) {
     if (strpos($a, '--stages=') === 0) {
@@ -24,8 +29,6 @@ foreach ($argv as $a) {
 $ini = file_get_contents('settings/override/site.ini.append.php');
 preg_match('/^Database=(.*)$/m', $ini, $m);
 if (in_array('libraries', $stages, true)) {
-    @mkdir('vendor', 0755, true);
-    file_put_contents('vendor/autoload.php', "<?php // installed\n");
     file_put_contents('vendor/composer-json-seen.txt', file_get_contents('composer.json'));
 }
 if (in_array('database', $stages, true)) {
@@ -41,6 +44,10 @@ if (in_array('database', $stages, true)) {
 echo json_encode(['summary' => ['applied' => count($stages)], 'stages' => []]), "\n";
 exit(0);
 PHP;
+    // test stand-in for composer.phar: install makes vendor/autoload.php and records its arguments
+    $composer = "<?php\n@mkdir('vendor', 0755, true);\nfile_put_contents('vendor/autoload.php', \"<?php // installed\\n\");\n"
+        . "file_put_contents('vendor/composer-args.txt', implode(' ', array_slice(\$argv, 1)));\nfile_put_contents('vendor/composer-root-version.txt', (string) getenv('COMPOSER_ROOT_VERSION'));\nexit(0);\n__HALT_COMPILER();\n";
+    \Xne\Fs::atomicWrite($s . '/bin/composer.phar', $composer);
     $status = "<?php echo json_encode(['stages' => [['stage' => 'database', 'pending' => 0], ['stage' => 'scripts', 'pending' => 0]]]), \"\\n\"; exit(0);\n";
     $console = "<?php echo \"checked\\n\"; exit(0);\n";
     $script = <<<'PHP'
@@ -84,7 +91,8 @@ PHP;
         'lib/version.php' => $ver,
         'index.php' => "<?php // 4.4\n",
         'kernel/content/view.php' => "<?php // the 4.4 kernel\n",
-        'settings/site.ini' => "[DatabaseSettings]\nDatabaseImplementation=ezmysql\n",
+        // the 5.x release's own site.ini shipped a public form token secret: never taken for the site's
+        'settings/site.ini' => "[DatabaseSettings]\nDatabaseImplementation=ezmysql\n[HTMLForms]\nSecret=ThisTokenIsNotSoSecretChangeIt\n",
         'settings/override/site.ini.append.php' => "<?php /* #?ini charset=\"utf-8\"?\n[DatabaseSettings]\nDatabaseImplementation=ezsqlite3\nDatabase=$db\n"
             . "[ExtensionSettings]\nActiveExtensions[]\nActiveExtensions[]=ezjscore\nActiveExtensions[]=ezdhtml\nActiveExtensions[]=ezwebin\nActiveExtensions[]=mysite\nActiveExtensions[]=ez_network\n"
             . "[SiteAccessSettings]\nAvailableSiteAccessList[]\nAvailableSiteAccessList[]=site\n*/ ?>\n",
@@ -101,7 +109,8 @@ PHP;
     ] as $p => $c) {
         \Xne\Fs::atomicWrite($root . '/' . $p, $c);
     }
-    $env = ['XNE_STATE_DIR' => $s . '/state', 'XNE_CACHE_DIR' => $s . '/cache', 'XNE_SOURCES' => 'local', 'XNE_LOCAL_SOURCE' => $rel, 'XNE_CONF' => $s . '/none.conf'];
+    $env = ['XNE_STATE_DIR' => $s . '/state', 'XNE_CACHE_DIR' => $s . '/cache', 'XNE_SOURCES' => 'local', 'XNE_LOCAL_SOURCE' => $rel, 'XNE_CONF' => $s . '/none.conf',
+        'XNE_COMPOSER' => $s . '/bin/composer.phar'];
     return [$s, $root, $env, $db];
 }
 
@@ -155,6 +164,9 @@ return [
         t_true(is_file($root . '/extension/mysite/ezinfo.php') && !is_dir($root . '/extension/ezdhtml') && !is_file($root . '/extension/ezwebin/ezinfo.php'), 'only the own extension carried');
         t_true(is_file($root . '/design/oldsite/templates/pagelayout.tpl') && !is_file($root . '/design/admin/templates/x.tpl'), 'own design carried, old admin design not');
         t_true(is_file($root . '/config.php') && is_file($root . '/vendor/autoload.php'), 'config.php carried, libraries installed');
+        t_same('install --no-dev --no-interaction --no-progress', (string) @file_get_contents($root . '/vendor/composer-args.txt'), 'vendor/ by composer install before the kernel\'s tools');
+        t_same('6.0.15', (string) @file_get_contents($root . '/vendor/composer-root-version.txt'), 'the root package is the release\'s version');
+        t_true(is_file($root . '/vendor/composer-json-seen.txt'), 'then the kernel\'s libraries stage ran');
         t_true(is_file($root . '/settings/override/i18n.ini.append.php') && !is_file($root . '/settings/override/i18n.ini.append'), 'renamed');
         $ini = \Xne\Ini::load([$root . '/settings/override/site.ini.append.php']);
         t_same(['ezjscore', 'ezoe', 'ezwebin', 'mysite'], $ini->get('ExtensionSettings', 'ActiveExtensions'));

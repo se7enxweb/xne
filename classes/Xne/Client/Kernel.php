@@ -587,18 +587,77 @@ final class Kernel
             }
             return $argv;
         }
-        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
-            $user = $this->cfg->get('run_as');
-            if ($user === 'auto' || $user === '') {
-                $user = $this->owner['user'];
-            }
-            $ru = Proc::which('runuser');
-            if ($ru === null) {
-                throw XneException::refused("xne runs as root but cannot run the install's tools as $user (no runuser); set run_as=root or run xne as $user");
-            }
-            return array_merge([$ru, '-u', $user, '--'], $argv);
+        return $this->asOwner($argv);
+    }
+
+    /** The user another user's tools run as (run_as, else the install's owner), when xne runs as root; else null. */
+    private function otherUser(): ?string
+    {
+        if ($this->asRoot() || !function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+            return null;
         }
-        return $argv;
+        $user = $this->cfg->get('run_as');
+        return $user === 'auto' || $user === '' ? $this->owner['user'] : $user;
+    }
+
+    /**
+     * $argv run as the install's owner (runuser) when xne runs as root and the tools do not run as root.
+     * @param list<string> $argv
+     * @return list<string>
+     */
+    private function asOwner(array $argv): array
+    {
+        $user = $this->otherUser();
+        if ($user === null) {
+            return $argv;
+        }
+        $ru = Proc::which('runuser');
+        if ($ru === null) {
+            throw XneException::refused("xne runs as root but cannot run the install's tools as $user (no runuser); set run_as=root or run xne as $user");
+        }
+        return array_merge([$ru, '-u', $user, '--'], $argv);
+    }
+
+    /**
+     * vendor/ for a tree that has none (a migration's stage: the release, which ships without its libraries). Every
+     * kernel tool, exp:upgrade too, starts with vendor/autoload.php (the Zeta Components and the rest come from it), so
+     * the kernel's libraries stage cannot be the one that installs them first. Here: composer install --no-dev with the
+     * kernel's PHP, as the owner, in the tree; the libraries stage that follows finds vendor/ and does its own work
+     * (install from the lock, the audit). A tree with vendor/autoload.php is left alone. $rootVersion is the release's
+     * version: a release tree has no VCS data, so Composer would call the root package 1.0.0, and the kernel's own
+     * extension packages that require se7enxweb/exponential ^6.0.14 would not resolve (COMPOSER_ROOT_VERSION).
+     * @return bool whether Composer ran
+     */
+    public function bootstrapLibraries(string $rootVersion = ''): bool
+    {
+        if (is_file($this->root . '/vendor/autoload.php')) {
+            return false;
+        }
+        $phar = self::composerPhar($this->cfg->get('composer'), $this->root);
+        $bin = $phar !== null ? [$this->php(), $phar] : [Proc::which('composer') ?? 'composer'];
+        $argv = $this->asOwner(array_merge($bin, ['install', '--no-dev', '--no-interaction', '--no-progress']));
+        $env = ['COMPOSER_NO_INTERACTION' => '1'];
+        if ($rootVersion !== '' && (string) getenv('COMPOSER_ROOT_VERSION') === '') {
+            $env['COMPOSER_ROOT_VERSION'] = $rootVersion;
+        }
+        $user = $this->otherUser();
+        if ($user === null && function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $env['COMPOSER_ALLOW_SUPERUSER'] = '1';
+        }
+        if ($user !== null && function_exists('posix_getpwnam')) {
+            // runuser keeps root's environment: Composer's cache and config go to the owner's home, never root's
+            $pw = posix_getpwnam($user);
+            if (is_array($pw) && ($pw['dir'] ?? '') !== '') {
+                $env['HOME'] = (string) $pw['dir'];
+                $env['COMPOSER_HOME'] = (string) $pw['dir'] . '/.config/composer';
+            }
+        }
+        $r = Proc::run($argv, $this->root, $env, $this->cfg->int('timeout'));
+        $this->runs[] = ['command' => 'composer install --no-dev', 'exit' => $r['exit'], 'ms' => $r['ms']];
+        if ($r['exit'] !== 0 || !is_file($this->root . '/vendor/autoload.php')) {
+            throw new XneException('composer install failed (exit ' . $r['exit'] . '): ' . self::tail($r));
+        }
+        return true;
     }
 
     /**

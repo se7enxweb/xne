@@ -14,6 +14,9 @@ use Xne\IniEdit;
  */
 final class LegacySettings
 {
+    /** Form token secrets the releases shipped in their own settings: public, so never a site's secret. */
+    public const PUBLIC_SECRETS = ['ez', 'ThisTokenIsNotSoSecretChangeIt'];
+
     /** Where settings live in a legacy tree: carried as they are, then edited. */
     public const DIRS = ['settings/override', 'settings/siteaccess'];
 
@@ -100,10 +103,11 @@ final class LegacySettings
         }
 
         // 4. the form token secret: under Symfony it came from kernel.secret; since 6.0.15 a POST without a valid
-        // token is refused, so a site must have its own
-        $g = Ini::load([$legacyRoot . '/settings/site.ini', $legacyRoot . '/' . $global]);
+        // token is refused, so a site must have its own. Only the site's own setting counts: settings/site.ini is
+        // the release's and is replaced (5.x shipped Secret=ThisTokenIsNotSoSecretChangeIt there, a public value)
+        $g = Ini::load([$legacyRoot . '/' . $global]);
         $secret = (string) $g->get('HTMLForms', 'Secret', '');
-        if ($secret === '' || $secret === 'ez' || strlen($secret) < 16) {
+        if ($secret === '' || in_array($secret, self::PUBLIC_SECRETS, true) || strlen($secret) < 16) {
             $ops[] = ['op' => 'set', 'file' => $global, 'section' => 'HTMLForms', 'key' => 'Secret', 'value' => '', 'secret' => true];
         }
 

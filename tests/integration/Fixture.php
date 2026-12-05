@@ -132,12 +132,57 @@ final class Fixture
         if (!is_dir($seed)) {
             self::copyTree($rel->tree(), $seed);
         }
+        self::installableToday($seed, is_file($rel->tree() . '/composer.lock'));
         self::sh([self::php(), self::composer(), 'install', '--no-interaction', '--no-progress', '--no-dev'], $seed, 5400, ['COMPOSER_PROCESS_TIMEOUT' => '1800']);
         if (!is_file($seed . '/vendor/autoload.php')) {
             throw new TestFailure("composer install left no vendor/autoload.php in $seed");
         }
         file_put_contents($seed . '/.xne-seed-ready-2', date('c') . "\n");
         return $seed;
+    }
+
+    /** Packages an early 6.0.x release requires under a name Packagist no longer serves: the name it has now. */
+    public const RENAMED_PACKAGES = [
+        'se7enxweb/ezgmaplocation-ls-extension' => 'se7enxweb/ezgmaplocation',
+        'se7enxweb/ezmultiupload-ls' => 'se7enxweb/ezmultiupload',
+        'se7enxweb/ezprestapiprovider-ls' => 'se7enxweb/ezprestapiprovider',
+    ];
+
+    /**
+     * A release without composer.lock (6.0.0 to 6.0.7) is resolved again today, and two things of its time no longer
+     * resolve: packages renamed on Packagist since (the site installed them under the old name; the same extension
+     * under its new name now), and the exact phpunit/phpunit 10.0.0 of require-dev, which Composer refuses for its
+     * security advisory even with --no-dev; and the legacy installer plugin, which Composer now runs only when
+     * allow-plugins names it. The seed is a site as it was installed, without dev packages: the old names get the new
+     * ones with the same constraint, require-dev goes, the legacy installers are allowed. A release with composer.lock is left as
+     * it is. Idempotent; a composer.lock an earlier, failed try wrote into the seed is resolved again.
+     */
+    public static function installableToday(string $seed, bool $releaseHasLock): void
+    {
+        if ($releaseHasLock || !is_file($seed . '/composer.json')) {
+            return;
+        }
+        if (is_file($seed . '/composer.lock')) {
+            unlink($seed . '/composer.lock');
+        }
+        $j = json_decode((string) file_get_contents($seed . '/composer.json'), true);
+        if (!is_array($j)) {
+            throw new TestFailure("$seed/composer.json is no JSON object");
+        }
+        $req = [];
+        foreach ((array) ($j['require'] ?? []) as $pkg => $c) {
+            $req[self::RENAMED_PACKAGES[$pkg] ?? $pkg] = $c;
+        }
+        $j['require'] = $req;
+        unset($j['require-dev']);
+        // Composer of its time ran plugins without asking; today's stops at the legacy installer (the plugin that
+        // places extensions in extension/) unless allow-plugins names it
+        foreach (['ezsystems/ezpublish-legacy-installer', 'se7enxweb/ezpublish-legacy-installer', 'se7enxweb/exponential-legacy-installer'] as $plugin) {
+            if (!isset($j['config']['allow-plugins'][$plugin])) {
+                $j['config']['allow-plugins'][$plugin] = true;
+            }
+        }
+        \Xne\Fs::atomicWrite($seed . '/composer.json', json_encode($j, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n", 0644);
     }
 
     /** A git seed: blobless clone on branch "site" at $tag, main's blobs fetched, vendor from the files seed. */

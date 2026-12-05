@@ -404,6 +404,11 @@ final class Migrate
             $k = new Kernel($stage, $this->cfg, $owner);
             // 3. libraries: Composer through the kernel
             $journal->begin('libraries');
+            if ($k->bootstrapLibraries((string) \Xne\Version::base((string) $d['target']['version']))) {
+                // the release ships without vendor/, and the kernel's tools start only with it
+                $this->say('libraries: composer install (vendor/ for the kernel\'s tools)');
+                $res['steps'][] = 'libraries: composer install --no-dev (the release has no vendor/)';
+            }
             $this->say('libraries: the kernel\'s libraries stage');
             $k->upgrade(['libraries'], '', [], Kernel::supportsCodeApplied($stage) ? ['--code-applied=' . (string) $d['target']['sha']] : []);
             $res['steps'][] = 'libraries: installed';

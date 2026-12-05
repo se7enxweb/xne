@@ -84,6 +84,14 @@ return [
         t_same($target, ComposerMerge::mergeAllowPlugins($target, ['require' => []]));
         // a release without config gets the install's list
         t_same(['site/plugin' => false], ComposerMerge::mergeAllowPlugins(['require' => []], ['config' => ['allow-plugins' => ['site/plugin' => false]]])['config']['allow-plugins']);
+        // Exponential 6.0.0: the old installer came in only under the -ls extension packages (never required by
+        // name), allowed by the site; loaded, this Composer 1 installer broke the update's parallel install
+        $install60 = ['require' => ['se7enxweb/ezautosave-ls' => '~5.3'], 'config' => ['allow-plugins' => ['ezsystems/ezpublish-legacy-installer' => true]]];
+        $locked60 = [['name' => 'se7enxweb/ezautosave-ls', 'version' => 'v5.4.4', 'type' => 'ezpublish-legacy-extension'],
+            ['name' => 'ezsystems/ezpublish-legacy-installer', 'version' => 'v1.0.0', 'type' => 'composer-installer']];
+        $m3 = ComposerMerge::merge($install60, $target, $locked60);
+        t_same(false, $m3['json']['config']['allow-plugins']['ezsystems/ezpublish-legacy-installer'], 'a retired installer that came as a dependency is disabled');
+        t_same(true, $m3['json']['config']['allow-plugins']['se7enxweb/exponential-legacy-installer']);
     },
     'merge: the release composer.json, every installed site package it does not list kept, retired kernel libraries gone' => static function (): void {
         $install = ['name' => 'se7enxweb/exponential', 'require' => ['php' => '>=7.4', 'a/lib' => '~1.0', 'site/ext' => '^2', 'zetacomponents/base' => '~1.9',

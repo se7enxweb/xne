@@ -64,7 +64,8 @@ final class Product
             if (self::isLegacyTree($d)) {
                 $p = dirname($d);
                 if (basename($d) === self::LEGACY_DIR && self::isHybridProject($p)) {
-                    return ['root' => $p, 'legacy_root' => $d, 'project_root' => $p];
+                    // the same legacy_root as from the project root (realpath() joins with \ on Windows)
+                    return ['root' => $p, 'legacy_root' => $p . '/' . self::LEGACY_DIR, 'project_root' => $p];
                 }
                 return ['root' => $d, 'legacy_root' => $d, 'project_root' => null];
             }

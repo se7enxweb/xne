@@ -1,6 +1,6 @@
 # xne: Exponential Network
 
-[![Version](https://img.shields.io/badge/xne-0.3.0.10-2b6cb0)](#versioning)
+[![Version](https://img.shields.io/badge/xne-0.3.0.29-2b6cb0)](#versioning)
 [![PHP](https://img.shields.io/badge/PHP-7.4%20to%208.5-8892BF?logo=php&logoColor=white)](https://php.net)
 [![Engines](https://img.shields.io/badge/databases-MySQL%20%7C%20PostgreSQL%20%7C%20SQLite%20%7C%20MongoDB%20%7C%20Oracle-4a5568)](doc/engines.md)
 [![API](https://img.shields.io/badge/API-network.se7enx.com%2Fapi%2Fv1-38a169)](#the-api)
@@ -264,6 +264,16 @@ a published version is never moved or re-cut; a fix is always the next version.
   reload of the Plesk PHP-FPM that serves the install, `vcc restart` of its Velocity sites), `after_console`
   (console commands before the health check), `owner_fix=auto` (root-owned files back to the owner). The untracked
   file check reads all hashes in one git call (the plan of a checkout with 661 such files took six minutes).
+  Upgrades and migrations to Exponential 6.0.15 from every 6.0.x, from eZ Publish 3.10 and 4.x, the Community Project
+  builds and 5.x legacy-only and hybrid installs: `xne detect` tells the source product, `xne plan` the historical
+  database chain, and method `migrate` builds the new install beside the old one (release, carried storage, own
+  extensions and designs, settings converted, form token secret, extension map), runs the chain and the kernel's
+  stages, swaps it in and keeps the old tree whole for `xne rollback` ([doc/legacy-guide.md](doc/legacy-guide.md),
+  German [doc/legacy-guide.de.md](doc/legacy-guide.de.md)). A migration installs vendor/ in its stage before the
+  kernel's tools run (they need it to start), with the release's version as Composer's root version; a 5.x release's
+  public form token secret is never taken for the site's; a retired Composer 1 installer that an install has only as
+  a dependency is disabled in the update; a hybrid project's legacy root is the same from either folder on Windows.
+  The CI runs each source on MariaDB and PostgreSQL.
 
 - **0.3.0.28** (2026-12-03): ezsystems/ezpublish-legacy-installer is a retired kernel library (replaced by
   se7enxweb/exponential-legacy-installer), and the plugin of every package that goes in the update is set to false in
