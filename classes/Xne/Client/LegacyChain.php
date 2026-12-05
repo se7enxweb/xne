@@ -62,9 +62,14 @@ final class LegacyChain
     /** The 4.1 statement that waits for unique object remote ids (MySQL and PostgreSQL spelling). */
     public const REMOTE_ID_INDEX = '/^(ALTER\s+TABLE\s+ezcontentobject\s+ADD\s+UNIQUE\s+INDEX|CREATE\s+UNIQUE\s+INDEX)\s+ezcontentobject_remote_id\b/i';
 
-    /** Errors a statement inside a patch-release block may meet when the site already has its object. */
+    /**
+     * Errors a statement inside a patch-release block (or a pre-release's file) may meet when the site already has its
+     * object. An unknown column (MySQL 1054, PostgreSQL 42703) is a statement that reads a column the change already
+     * replaced: Community Project 2012.9 has ezgeneral_digest_user_settings.user_id and no address column, so the
+     * 5.0 file's DELETE ... WHERE address NOT IN ... found no address.
+     */
     public const ALREADY = [
-        'mysql' => [1050, 1060, 1061, 1062, 1068, 1091, 1826],
+        'mysql' => [1050, 1054, 1060, 1061, 1062, 1068, 1091, 1826],
         'postgresql' => ['42P07', '42701', '42710', '23505', '42P16', '42704', '42703'],
     ];
 

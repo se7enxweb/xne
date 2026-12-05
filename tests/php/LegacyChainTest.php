@@ -183,4 +183,10 @@ return [
             t_same(14, count(t_paths(LegacyChain::plan($tree, $e, '3.10.0'), 'A')), "$e: 14 files from 3.10 to 6.0.0 (table 14.5.5, rows 1-14)");
         }
     },
+    'an object already in place is recorded on both engines alike: the unknown column too (Community Project 2012.9)' => static function (): void {
+        foreach ([[1054, 42703], [1060, 42701], [1091, 42704]] as [$my, $pg]) {
+            t_true(in_array($my, LegacyChain::ALREADY['mysql'], true), "mysql $my");
+            t_true(in_array((string) $pg, LegacyChain::ALREADY['postgresql'], true), "postgresql $pg");
+        }
+    },
 ];

@@ -153,7 +153,7 @@ final class ComposerMerge
             }
         }
         // a plugin the release retired that came in only as a dependency (ezsystems/ezpublish-legacy-installer under
-        // the -ls extension packages of 6.0.0): never required by name, but in composer.lock, in vendor/ and allowed
+        // the -ls extension packages of 6.0.0) is not required by name, but in composer.lock, in vendor/ and allowed
         // by the install, so Composer still loaded it; this Composer 1 installer then broke the update's parallel
         // install ("Install of opis/string failed ... directory does not exist")
         foreach ($byName as $name => $p) {
